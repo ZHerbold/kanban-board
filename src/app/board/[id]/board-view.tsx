@@ -83,11 +83,14 @@ export default function BoardView() {
   }, [id]);
   // Then, for about a second, the real board grows out of the loading one (see .arriving in globals.css).
   const ready = !!user && !!board && shownFor === id;
+  // Spare blank cards fade out and are gone at 350 ms, before "Add a card" fades in, so nothing has to move.
   const [arrived, setArrived] = useState(false);
+  const [blanksGone, setBlanksGone] = useState(false);
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => setArrived(true), 1100);
-    return () => clearTimeout(t);
+    const gone = setTimeout(() => setBlanksGone(true), 350);
+    const done = setTimeout(() => setArrived(true), 1400);
+    return () => { clearTimeout(gone); clearTimeout(done); };
   }, [ready]);
 
   const uid = user?.id;
@@ -286,7 +289,7 @@ export default function BoardView() {
           <div className="lanes">
             {columns.map((col, i) => (
               <Lane key={col.id} column={col} tone={tone(i)} cardIds={lanes[col.id] ?? []} cards={cards} members={members}
-                extras={extras} settling={settling} falling={falling} arriving={arrived ? null : {col: i, blanks: BLANKS[i] ?? 0}}
+                extras={extras} settling={settling} falling={falling} arriving={arrived ? null : {col: i, blanks: BLANKS[i] ?? 0, blanksGone}}
                 filedCount={filed.filter(c => c.column_id === col.id).length}
                 onOpen={setEditing} onLabel={value => setLabel(label === value ? null : value)}
                 onFile={() => run(supabase.from('cards').update({filed_at: new Date().toISOString()}).in('id', lanes[col.id] ?? []))}

@@ -15,7 +15,7 @@ type LaneProps = {
   column: Column; tone: 'start' | 'mid' | 'end'; cardIds: string[]; cards: Record<string, Card>;
   members: Member[]; extras: Record<string, Extras>; settling: string | null; falling: string | null; filedCount: number;
   // Just after loading: which column this is and how many blank cards the loading board showed in it.
-  arriving: {col: number; blanks: number} | null;
+  arriving: {col: number; blanks: number; blanksGone: boolean} | null;
   onOpen: (card: Card) => void; onAdd: (title: string) => void; onRename: (title: string) => void;
   onSetLimit: (limit: number | null) => void; onLabel: (label: Label) => void;
   onFile: () => void; onOpenFiled: () => void;
@@ -77,7 +77,7 @@ export function Lane({column, tone, cardIds, cards, members, extras, settling, f
                 : {kind: 'new', k: index - arriving.blanks})} />
           ))}
           {/* Blank cards the loading board showed that this column doesn't need fade away. */}
-          {arriving && Array.from({length: Math.max(0, arriving.blanks - cardIds.length)}, (_, k) => {
+          {arriving && !arriving.blanksGone && Array.from({length: Math.max(0, arriving.blanks - cardIds.length)}, (_, k) => {
             const index = cardIds.length + k;
             return <BlankCard key={`blank-${index}`} i={index} tilt={blankTilt(arriving.col, index)} leaving />;
           })}
