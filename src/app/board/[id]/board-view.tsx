@@ -174,7 +174,7 @@ export default function BoardView() {
               input.value = '';
             }}>
               <label className="sr-only" htmlFor="new-lane">New column name</label>
-              <input id="new-lane" name="lane" placeholder="+ Column" maxLength={40} />
+              <input id="new-lane" name="lane" placeholder="+ New column" maxLength={40} />
             </form>
           </div>
           <DragOverlay>

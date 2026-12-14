@@ -68,7 +68,7 @@ export function Lane({column, tone, cardIds, cards, members, noteCounts, settlin
       </SortableContext>
       <form className="add-card" onSubmit={e => { e.preventDefault(); if (title.trim()) { onAdd(title.trim()); setTitle(''); } }}>
         <label className="sr-only" htmlFor={`add-${column.id}`}>New card in {column.title}</label>
-        <input id={`add-${column.id}`} placeholder="Add a card" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
+        <input id={`add-${column.id}`} placeholder="+ Add a card" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
       </form>
     </section>
   );
