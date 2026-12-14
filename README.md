@@ -2,7 +2,7 @@
 
 ITS 252 Web Development, Final Project 1. A multi-user task board that saves everything to a Supabase (Postgres) database.
 
-- **Live site:** _added after deploy_
+- **Live site:** https://its252-kanban.vercel.app
 - **Stack:** Next.js 16 (App Router, client components) · Supabase (Postgres, Auth, Row Level Security, Realtime) · dnd-kit · Vercel
 
 ## Features
