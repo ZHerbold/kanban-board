@@ -114,6 +114,17 @@ export default function BoardView() {
   }
   const isOwner = board.owner_id === user.id;
   const tone = (i: number) => (i === 0 ? 'start' : i === columns.length - 1 ? 'end' : 'mid');
+  // Screen readers hear card and column names, not dnd-kit's default internal IDs.
+  const cardName = (cid: string | number) => `"${cards[String(cid)]?.title ?? 'card'}"`;
+  const laneName = (oid: string | number) => columns.find(c => c.id === laneOf(lanes, String(oid)))?.title ?? 'a column';
+  const announcements = {
+    onDragStart: ({active}: DragStartEvent) => `Picked up ${cardName(active.id)}.`,
+    onDragOver: ({active, over}: DragOverEvent) =>
+      over ? `${cardName(active.id)} is over ${laneName(over.id)}.` : `${cardName(active.id)} is not over a column.`,
+    onDragEnd: ({active, over}: DragEndEvent) =>
+      over ? `Dropped ${cardName(active.id)} in ${laneName(over.id)}.` : `Dropped ${cardName(active.id)}.`,
+    onDragCancel: ({active}: {active: DragStartEvent['active']}) => `Cancelled. ${cardName(active.id)} went back to where it was.`,
+  };
 
   return (
     <main className="board-page">
@@ -130,7 +141,7 @@ export default function BoardView() {
       {error && <p role="alert" className="notice board-notice">{error}</p>}
 
       <div className="board-body">
-        <DndContext sensors={sensors} collisionDetection={closestCorners}
+        <DndContext sensors={sensors} collisionDetection={closestCorners} accessibility={{announcements}}
           onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd}
           onDragCancel={() => { setActiveId(null); dragging.current = false; void load(); }}>
           <div className="lanes">
