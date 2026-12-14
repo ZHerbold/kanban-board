@@ -33,6 +33,8 @@ export function BoardSkeleton({error}: {error?: string}) {
               </ol>
             </section>
           ))}
+          {/* "+ New column" as on the real board, so the last divider shows too. */}
+          <div className="add-lane" aria-hidden><input readOnly tabIndex={-1} placeholder="+ New column" /></div>
         </div>
       </div>
     </main>
