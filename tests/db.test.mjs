@@ -6,7 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 
 const db = new PGlite();
 await db.exec(await readFile(new URL('./supabase-stub.sql', import.meta.url), 'utf8'));
-for (const m of ['001_kanban.sql', '002_notes_colors.sql']) {
+for (const m of ['001_kanban.sql', '002_notes_colors.sql', '003_wip_limits.sql']) {
   await db.exec(await readFile(new URL(`../supabase/migrations/${m}`, import.meta.url), 'utf8'));
 }
 
@@ -103,6 +103,15 @@ test('cards take one of four paper colors', async () => {
   assert.equal((await as(A, `select color from public.cards where id = $1`, [card]))[0].color, 'white');
   await as(B, `update public.cards set color = 'yellow' where id = $1`, [card]);
   await assert.rejects(as(A, `update public.cards set color = 'neon' where id = $1`, [card]), /check constraint/);
+});
+
+test('members set a work-in-progress limit per column; strangers cannot', async () => {
+  const [{id: doing}] = await as(A, `select id from public.columns where board_id = $1 and title = 'In Progress'`, [board]);
+  await as(B, `update public.columns set wip_limit = 3 where id = $1`, [doing]);
+  assert.equal((await as(A, `select wip_limit from public.columns where id = $1`, [doing]))[0].wip_limit, 3);
+  await assert.rejects(as(A, `update public.columns set wip_limit = 0 where id = $1`, [doing]), /check constraint/);
+  assert.equal((await as(C, `update public.columns set wip_limit = 9 where id = $1 returning id`, [doing])).length, 0);
+  await as(A, `update public.columns set wip_limit = null where id = $1`, [doing]);
 });
 
 test('only the owner can delete the board, and it deletes cleanly', async () => {

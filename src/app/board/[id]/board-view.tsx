@@ -13,6 +13,7 @@ import {laneOf, moveItem, type Lanes} from '@/lib/reorder';
 import type {Activity, Board, Card, Column, Member, Note} from '@/lib/types';
 import {CardFace, Lane, initials} from '@/components/Lane';
 import {CardDialog} from '@/components/CardDialog';
+import {ProgressTape} from '@/components/ProgressTape';
 
 export default function BoardView() {
   const {id} = useParams<{id: string}>();
@@ -121,6 +122,9 @@ export default function BoardView() {
   const isOwner = board.owner_id === user.id;
   const noteCounts: Record<string, number> = {};
   for (const n of notes) noteCounts[n.card_id] = (noteCounts[n.card_id] ?? 0) + 1;
+  // Progress: cards in the last column out of all cards (live while dragging).
+  const total = Object.values(lanes).reduce((n, ids) => n + ids.length, 0);
+  const done = columns.length ? lanes[columns[columns.length - 1].id]?.length ?? 0 : 0;
   const tone = (i: number) => (i === 0 ? 'start' : i === columns.length - 1 ? 'end' : 'mid');
   // Screen readers hear card and column names, not dnd-kit's default internal IDs.
   const cardName = (cid: string | number) => `"${cards[String(cid)]?.title ?? 'card'}"`;
@@ -146,6 +150,7 @@ export default function BoardView() {
         <button aria-pressed={panel === 'team'} onClick={() => setPanel(panel === 'team' ? null : 'team')}>Team</button>
         <button aria-pressed={panel === 'activity'} onClick={() => setPanel(panel === 'activity' ? null : 'activity')}>Activity</button>
       </header>
+      {total > 0 && <ProgressTape done={done} total={total} />}
       {error && <p role="alert" className="notice board-notice">{error}</p>}
 
       <div className="board-body">
@@ -158,7 +163,8 @@ export default function BoardView() {
                 noteCounts={noteCounts} settling={settling}
                 onOpen={setEditing}
                 onAdd={title => run(supabase.from('cards').insert({column_id: col.id, title, position: lanes[col.id]?.length ?? 0}))}
-                onRename={title => run(supabase.from('columns').update({title}).eq('id', col.id))} />
+                onRename={title => run(supabase.from('columns').update({title}).eq('id', col.id))}
+                onSetLimit={wip_limit => run(supabase.from('columns').update({wip_limit}).eq('id', col.id))} />
             ))}
             <form className="add-lane" onSubmit={e => {
               e.preventDefault();

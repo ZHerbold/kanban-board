@@ -99,7 +99,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 .page { min-height: 100dvh; }
 .page > .topbar { margin-bottom: 0; }
-.page > :not(.topbar) { max-width: 52rem; margin-left: auto; margin-right: auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+.page > :not(.topbar) { max-width: min(84rem, 100%); margin-left: auto; margin-right: auto; padding-left: 1.25rem; padding-right: 1.25rem; }
 .page > h1 { color: var(--paper); text-shadow: 0 2px 3px rgb(50 25 5 / 0.5); margin-top: 2rem; }
 .page > .muted { color: #3d2a1a; }
 .board-list {
@@ -127,20 +127,21 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .board-list a:focus-visible { outline: none; }
 .board-list .muted { font-size: 0.875rem; }
 .inline-form {
-  display: flex; gap: 0.5rem; padding: 1rem; max-width: 30rem !important; margin-left: 1.25rem !important;
+  display: flex; gap: 0.5rem; padding: 1rem; max-width: 30rem !important; margin-left: max(1.25rem, calc((100% - 84rem) / 2 + 1.25rem)) !important;
   background: rgb(252 249 241 / 0.75); border: 2px dashed rgb(252 249 241 / 0.9); border-radius: var(--radius);
 }
 .inline-form button { white-space: nowrap; }
 
 /* ── Board ───────────────────────────────────────────────────────────── */
 
-.board-page { min-height: 100dvh; display: flex; flex-direction: column; }
+/* The board fills the window; each column scrolls on its own when it has more cards than fit. */
+.board-page { height: 100dvh; display: flex; flex-direction: column; }
 .board-name { font-family: var(--font-body), sans-serif; font-size: 1.25rem; margin: 0; color: var(--paper); }
 .board-notice { margin: 0.75rem 1.25rem 0; }
 .board-body { flex: 1; display: flex; min-height: 0; }
-.lanes { flex: 1; display: flex; gap: 1.75rem; align-items: stretch; overflow-x: auto; padding: 1.5rem 1rem 2rem; }
+.lanes { flex: 1; min-height: 0; display: flex; gap: 1.75rem; align-items: stretch; overflow-x: auto; padding: 1.5rem 1rem 2rem; }
 
-.lane { flex: 1 1 16rem; min-width: 12rem; max-width: 22rem; display: flex; flex-direction: column; max-height: calc(100dvh - 6.5rem); position: relative; }
+.lane { flex: 1 1 18rem; min-width: 12rem; min-height: 0; display: flex; flex-direction: column; position: relative; }
 /* Walnut strips between columns, running the full height of the board, like the frame along the top. */
 .lanes > * + *::after {
   content: ''; position: absolute; top: -1.5rem; bottom: -2rem; left: calc(-0.875rem - 0.3125rem); width: 0.625rem; pointer-events: none;
@@ -164,11 +165,53 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .lane-title { background: none; border: 0; padding: 0; font-size: 1.25rem; line-height: 1.2; text-align: left; color: var(--ink); }
 .lane-title:hover { text-decoration: underline wavy color-mix(in srgb, var(--ink) 40%, transparent); }
 /* The card count stays the loud element: progress at a glance. */
-.count { font-size: 1.75rem; line-height: 1; color: var(--pin); filter: brightness(0.8); font-variant-numeric: tabular-nums; }
+.count {
+  font-size: 1.75rem; line-height: 1; color: var(--pin); filter: brightness(0.8); font-variant-numeric: tabular-nums;
+  background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap;
+}
+.count .limit { font-size: 0.6em; opacity: 0.85; }
+.count:hover { text-decoration: underline wavy; text-decoration-thickness: 1px; }
+/* Over the work-in-progress limit: the count goes red and the tape turns a warning pink. */
+.lane.over-limit .count { color: var(--danger); filter: none; }
+.lane.over-limit .lane-head { background: #f7d3c4; }
+.lane-head .limit-input { width: 4.5rem; padding: 0.125rem 0.375rem; font-size: 1.125rem; }
+
+/* Progress: masking tape colored in with green highlighter, the count in marker beside it. */
+.progress-tape { display: flex; align-items: center; gap: 0.875rem; padding: 1rem 1.25rem 0; }
+.tape-strip {
+  position: relative; flex: 0 1 36rem; height: 1.375rem; rotate: -0.4deg;
+  background: var(--tape); box-shadow: 0 1px 2px rgb(60 35 15 / 0.3);
+  clip-path: polygon(0 10%, 1% 0, 99% 6%, 100% 0, 99.5% 90%, 100% 100%, 0.5% 94%, 0 100%, 0.6% 50%);
+}
+.highlight {
+  position: absolute; top: 0.2rem; bottom: 0.2rem; left: 0.35rem; max-width: calc(100% - 0.7rem);
+  background: rgb(104 214 86 / 0.75); mix-blend-mode: multiply;
+  border-radius: 3px 10px 4px 8px / 6px 3px 8px 4px; transition: width 600ms ease-out;
+}
+.tape-label {
+  font-family: var(--font-display); font-size: 1.25rem; line-height: 1; white-space: nowrap;
+  color: var(--paper); text-shadow: 0 1px 2px rgb(50 25 5 / 0.6);
+}
+.progress-tape.small { padding: 0; gap: 0.5rem; }
+.progress-tape.small .tape-strip { flex: 1; height: 1rem; }
+.progress-tape.small .highlight { top: 0.15rem; bottom: 0.15rem; }
+.progress-tape.small .tape-label { font-size: 0.9375rem; color: var(--ink); text-shadow: none; }
+
+/* Due within two days: a paper tag held on with a paperclip. */
+.clip-tag {
+  position: relative; margin-left: 0.25rem; padding: 0 0.5rem 0 1.125rem;
+  font-size: 0.8125rem; font-weight: 700; color: #9a3d0c; white-space: nowrap;
+  background: #fff3d6; border: 1px solid #e6cb92; border-radius: 2px; rotate: -3deg; box-shadow: 1px 1px 2px rgb(60 35 15 / 0.25);
+}
+.paperclip {
+  position: absolute; left: -0.125rem; top: 50%; translate: 0 -50%; rotate: 90deg; width: 0.625rem; height: 1.625rem;
+  fill: none; stroke: #7b838c; stroke-width: 1.4; stroke-linecap: round; filter: drop-shadow(1px 1px 0 rgb(0 0 0 / 0.25));
+}
 .lane-head input { font-family: var(--font-display); }
 
 .cards {
-  list-style: none; margin: 0; padding: 0.5rem 0.375rem 0.25rem; display: grid; gap: 1.125rem; align-content: start;
+  list-style: none; margin: 0; padding: 0.5rem 0.375rem 0.25rem; display: grid; gap: 1.125rem 1.25rem; align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));   /* wide columns pin cards side by side */
   min-height: 5rem; overflow-y: auto; border-radius: var(--radius); border: 2px dashed transparent;
 }
 .cards.over { border-color: rgb(252 249 241 / 0.7); background: rgb(252 249 241 / 0.12); }
@@ -201,11 +244,18 @@ button:disabled { opacity: 0.6; cursor: progress; }
   padding: 0 0.375rem; border: 3px solid currentColor; border-radius: 6px; rotate: -10deg;
   font-family: var(--font-display); font-size: 1.375rem; line-height: 1.2; color: #2f7d4a; opacity: 0.3;
 }
-.lane[data-tone='end'] .card { padding-bottom: 1.25rem; }
+.lane[data-tone='end'] .card { padding-bottom: 2.375rem; }
 
 /* Dropped: the pin goes back in and the card swings to rest. */
 .card.settle { animation: settle 650ms ease-out; }
 .card.settle::before { animation: pin-in 300ms ease-out; }
+/* Landing in the last column: the Done stamp thumps down. */
+.lane[data-tone='end'] .card.settle::after { animation: stamp-in 450ms cubic-bezier(0.2, 0.8, 0.3, 1.25); }
+@keyframes stamp-in {
+  0%   { opacity: 0; scale: 2.4; rotate: -24deg; }
+  60%  { opacity: 0.5; scale: 0.92; }
+  100% { opacity: 0.3; scale: 1; rotate: -10deg; }
+}
 @keyframes settle {
   0%   { rotate: calc(var(--tilt, 0deg) + 5deg); }
   35%  { rotate: calc(var(--tilt, 0deg) - 3deg); }
@@ -309,11 +359,17 @@ button:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 40rem) {
   .board-body { flex-direction: column; }
   .panel { flex-basis: auto; margin: 0 1rem 1.5rem; }
-  .lane { flex: 0 0 82vw; max-width: none; }
+  .board-page { height: auto; min-height: 100dvh; }
+  .lane { flex: 0 0 82vw; max-height: calc(100dvh - 9rem); }
+  .tape-label { font-size: 1.0625rem; }
   .auth { margin-top: 8vh; margin-left: 1rem; margin-right: 1rem; }
 }
+/* Big monitors: scale everything up a little so the board doesn't look tiny. */
+@media (min-width: 110rem) { html { font-size: 112.5%; } }
+@media (min-width: 150rem) { html { font-size: 125%; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .card.lifted { rotate: 0deg; }
-  .card.settle, .card.settle::before { animation: none; }
+  .card.settle, .card.settle::before, .card.settle::after { animation: none; }
+  .highlight { transition: none; }
 }

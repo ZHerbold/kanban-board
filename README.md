@@ -18,7 +18,10 @@ ITS 252 Web Development, Final Project 1. A multi-user task board that saves eve
 | Stretch: activity log ("Ana moved "Login" to Done") | `cards_activity` trigger, Activity panel |
 | Stretch: live updates when a teammate moves a card | Supabase Realtime subscription in `board-view.tsx` |
 | Stretch: comments on cards, as **notes** | `card_notes` table (migration `002_notes_colors.sql`), Notes section of `src/components/CardDialog.tsx`. Notes show up live, are logged in Activity, and only their author can delete them. |
+| Stretch: work-in-progress limit per column | `columns.wip_limit` (migration `003_wip_limits.sql`). Click a column's card count to set it. Over the limit, the count reads "4/3" in red and the column's tape turns pink. It warns rather than blocking the move. |
 | Extra: paper colors | White, yellow, blue or manila index cards (`cards.color`), picked in the card editor |
+| Extra: progress | Masking tape colored in with green highlighter, "12 of 18 done" (`src/components/ProgressTape.tsx`), on each board and on the boards list. Done means in the last column. |
+| Extra: due soon | Cards due today through two days out get a paper tag held on with a paperclip (`src/lib/due.ts`); overdue ones get a red stamp. Cards already in the last column don't warn. |
 
 Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab to a card, Space to pick up, arrow keys, Space to drop).
 
@@ -29,7 +32,7 @@ Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab t
 | `profiles` | id, email, name | The assignment's "users" table. A trigger fills it from Supabase Auth on sign-up. |
 | `boards` | id, name, owner_id | Created only through `create_board()`. |
 | `board_members` | board_id, user_id, role | `owner` or `member`. This is what shares a board. |
-| `columns` | id, board_id, title, position | `position` keeps columns in order. |
+| `columns` | id, board_id, title, position, wip_limit | `position` keeps columns in order. |
 | `cards` | id, column_id, board_id, title, description, assignee_id, due_date, position, color | Moving a card updates `column_id` and `position`. `board_id` is copied from the column by a trigger so security rules and Realtime can filter by board. |
 | `activity` | id, board_id, actor_id, message, created_at | Written by triggers only. |
 | `card_notes` | id, card_id, board_id, author_id, body, created_at | A trigger sets the author, time and board, so nobody can post as someone else. |
@@ -43,7 +46,7 @@ Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab t
 
 ## Setup
 
-1. Create a Supabase project. In **SQL Editor**, run `supabase/migrations/001_kanban.sql`, then `002_notes_colors.sql`.
+1. Create a Supabase project. In **SQL Editor**, run `supabase/migrations/001_kanban.sql`, then `002_notes_colors.sql`, then `003_wip_limits.sql`.
 2. In **Authentication → Sign In / Providers**, turn off **Confirm email**, so classmates can sign up without the free tier's email limit.
 3. Copy `.env.example` to `.env.local` and fill in the Project URL and the **publishable** key (Project Settings → API Keys).
 4. Run the app:
@@ -67,8 +70,9 @@ The database tests check:
 - `move_card` saves the order.
 - Strangers can't read or add notes, nobody can post a note as someone else, and only the author can delete a note.
 - Paper colors are limited to the four choices.
+- Members can set a column's limit (1 to 99); strangers can't.
 
-The end-to-end test signs up two users. User A invites user B, then A drags cards, and B's screen updates with no reload. It also checks the order survives a reload, and that a note and a paper color A adds show up on B's screen.
+The end-to-end test signs up two users. User A invites user B, then A drags cards, and B's screen updates with no reload. It also checks the order survives a reload, and that a note and a paper color A adds show up on B's screen. A sets a card limit on a column and B sees the over-limit warning and the progress tape update live.
 
 ## How this was built
 

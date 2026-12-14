@@ -55,9 +55,18 @@ test('two laptops: invite a teammate, and a card move shows up live', async ({br
   await ben.reload();
   await expect(lane(ben, 'To Do').locator('.card', {hasText: 'Write README'})).toBeVisible();
 
+  // Ana sets a work-in-progress limit of 1 on To Do, which has 2 cards: both screens warn.
+  await ana.getByRole('button', {name: /^2 cards\. Set a card limit/}).first().click();
+  await ana.getByLabel('Card limit for To Do, blank for none').fill('1');
+  await ana.getByLabel('Card limit for To Do, blank for none').press('Enter');
+  await expect(lane(ben, 'To Do').getByRole('button', {name: '2 cards, limit 1, over the limit. Set a card limit'})).toBeVisible({timeout: 10_000});
+  await expect(ben.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', '0 of 2 cards done');
+
   // Ana drags a card to Done; Ben's screen updates with no reload.
   await drag(ana, lane(ana, 'To Do').locator('.card', {hasText: 'Write README'}), lane(ana, 'Done').locator('ol.cards'));
   await expect(lane(ben, 'Done').locator('.card', {hasText: 'Write README'})).toBeVisible({timeout: 10_000});
+  await expect(ben.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', '1 of 2 cards done');
+  await expect(lane(ben, 'To Do').getByRole('button', {name: '1 card, limit 1. Set a card limit'})).toBeVisible();
 
   // Drop onto a card to place it above that card.
   await drag(ana, lane(ana, 'To Do').locator('.card', {hasText: 'Record demo'}), lane(ana, 'Done').locator('.card', {hasText: 'Write README'}));

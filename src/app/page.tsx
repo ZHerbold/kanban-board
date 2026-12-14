@@ -5,17 +5,37 @@ import {useRouter} from 'next/navigation';
 import {supabase} from '@/lib/supabase';
 import {useUser} from '@/lib/use-user';
 import type {Board} from '@/lib/types';
+import {ProgressTape} from '@/components/ProgressTape';
 
 export default function BoardsPage() {
   const user = useUser();
   const router = useRouter();
   const [boards, setBoards] = useState<Board[] | null>(null);
+  const [progress, setProgress] = useState<Record<string, {done: number; total: number}>>({});
   const [name, setName] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const {data, error} = await supabase.from('boards').select('*').order('created_at');
-    if (error) setError(error.message); else setBoards(data);
+    const [b, c, k] = await Promise.all([
+      supabase.from('boards').select('*').order('created_at'),
+      supabase.from('columns').select('id, board_id, position'),
+      supabase.from('cards').select('column_id'),
+    ]);
+    const failed = [b, c, k].find(r => r.error);
+    if (failed?.error) return setError(failed.error.message);
+    setBoards(b.data);
+    // Each board's progress: cards in its last column out of all its cards.
+    const last = new Map<string, {id: string; position: number}>();
+    for (const col of c.data!) if ((last.get(col.board_id)?.position ?? -1) < col.position) last.set(col.board_id, col);
+    const boardOf = new Map(c.data!.map(col => [col.id, col.board_id]));
+    const next: Record<string, {done: number; total: number}> = {};
+    for (const card of k.data!) {
+      const board = boardOf.get(card.column_id)!;
+      next[board] ??= {done: 0, total: 0};
+      next[board].total++;
+      if (last.get(board)?.id === card.column_id) next[board].done++;
+    }
+    setProgress(next);
   }, []);
   useEffect(() => { if (user) void load(); }, [user, load]);
 
@@ -41,6 +61,7 @@ export default function BoardsPage() {
         {boards?.map(b => (
           <li key={b.id}>
             <Link href={`/board/${b.id}`}>{b.name}</Link>
+            {progress[b.id] && <ProgressTape small done={progress[b.id].done} total={progress[b.id].total} />}
             <span className="muted">{b.owner_id === user.id ? 'Yours' : 'Shared with you'}</span>
           </li>
         ))}
