@@ -15,6 +15,7 @@ import {LABELS, type Activity, type Board, type Card, type Check, type Column, t
 import {CardFace, Lane, initials, type Extras} from '@/components/Lane';
 import {CardDialog} from '@/components/CardDialog';
 import {FiledDialog} from '@/components/FiledDialog';
+import {BoardSkeleton} from '@/components/BoardSkeleton';
 import {ProgressTape} from '@/components/ProgressTape';
 
 export default function BoardView() {
@@ -188,7 +189,7 @@ export default function BoardView() {
     await run(supabase.rpc('move_card', {p_card: cardId, p_column: to, p_index: next[to].indexOf(cardId)}));
   }
 
-  if (!user || board === undefined) return <main className="page"><p className="muted">Loading board…</p></main>;
+  if (!user || board === undefined) return <BoardSkeleton error={error} />;
   if (board === null) {
     return (
       <main className="page">

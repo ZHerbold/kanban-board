@@ -581,3 +581,23 @@ body::after {
 /* The sign-in page has no banner, so the frame gets its own top rail. */
 body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut), inset 0 calc(var(--frame) + 0.5rem) 0.5rem -0.5rem rgb(30 15 5 / 0.4); }
 @media (max-width: 40rem) { :root { --frame: 0.5rem; } }
+
+/* ── Loading a board: blank cards, pins dropping in one after another ── */
+.skeleton-ink { display: block; height: 0.625rem; width: 70%; border-radius: 999px; background: rgb(42 33 24 / 0.13); }
+.skeleton-ink.short { width: 40%; }
+.skeleton-ink.on-wood { width: 9rem; height: 0.875rem; background: rgb(252 249 241 / 0.18); }
+.lane-head .skeleton-ink { width: 45%; margin: 0.375rem 0; }
+.card.blank { min-height: 5rem; align-content: start; gap: 0.875rem; padding-top: 1.25rem; cursor: default; pointer-events: none;
+  animation: blank-breathe 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 150ms); }
+.card.blank::before { animation: pin-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1.3) backwards; animation-delay: calc(var(--i) * 220ms); }
+@keyframes pin-drop {
+  0% { opacity: 0; scale: 2; translate: 0.75rem -2.5rem; box-shadow: 10px 14px 8px rgb(40 20 5 / 0.25); }
+  70% { opacity: 1; scale: 0.9; translate: 0 0; }
+  100% { scale: 1; }
+}
+@keyframes blank-breathe { 50% { opacity: 0.72; } }
+.lane[data-tone='end'] .card.blank { padding-bottom: 0.625rem; }
+.lane[data-tone='end'] .card.blank::after { content: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card.blank, .card.blank::before { animation: none; }
+}
