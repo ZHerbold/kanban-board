@@ -6,7 +6,9 @@ import {PGlite} from '@electric-sql/pglite';
 
 const db = new PGlite();
 await db.exec(await readFile(new URL('./supabase-stub.sql', import.meta.url), 'utf8'));
-await db.exec(await readFile(new URL('../supabase/migrations/001_kanban.sql', import.meta.url), 'utf8'));
+for (const m of ['001_kanban.sql', '002_notes_colors.sql']) {
+  await db.exec(await readFile(new URL(`../supabase/migrations/${m}`, import.meta.url), 'utf8'));
+}
 
 const signUp = async (email, name) =>
   (await db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
@@ -74,6 +76,33 @@ test('invite by email lets a teammate in; only members can be assignees', async 
   // Teammates see each other's names, strangers do not.
   assert.deepEqual((await as(B, `select name from public.profiles order by name`)).map(r => r.name), ['Ana', 'Ben']);
   assert.deepEqual((await as(C, `select name from public.profiles`)).map(r => r.name), ['Cy']);
+});
+
+test('notes: teammates add them, strangers cannot see or add, authors delete only their own', async () => {
+  const card = await addCard(A, todo, 'Noted', 20);
+  const [note] = await as(A, `insert into public.card_notes (card_id, body) values ($1, '  Check the RLS  ') returning id, body, author_id`, [card]);
+  assert.equal(note.body, 'Check the RLS');
+  assert.equal(note.author_id, A);
+  // Teammate sees it and adds one; a faked author is not possible (column not writable).
+  assert.equal((await as(B, `select body from public.card_notes where card_id = $1`, [card])).length, 1);
+  await assert.rejects(as(B, `insert into public.card_notes (card_id, body, author_id) values ($1, 'x', $2)`, [card, A]), /permission denied/);
+  await as(B, `insert into public.card_notes (card_id, body) values ($1, 'On it')`, [card]);
+  // Strangers.
+  assert.equal((await as(C, `select * from public.card_notes`)).length, 0);
+  await assert.rejects(as(C, `insert into public.card_notes (card_id, body) values ($1, 'hi')`, [card]), /row-level security/);
+  // Ben cannot delete Ana's note; Ana can.
+  assert.equal((await as(B, `delete from public.card_notes where id = $1 returning id`, [note.id])).length, 0);
+  assert.equal((await as(A, `delete from public.card_notes where id = $1 returning id`, [note.id])).length, 1);
+  await assert.rejects(as(A, `insert into public.card_notes (card_id, body) values ($1, '   ')`, [card]), /check constraint/);
+  const log = (await as(A, `select message from public.activity where board_id = $1`, [board])).map(r => r.message);
+  assert.ok(log.includes('Ben left a note on "Noted"'), log.join('\n'));
+});
+
+test('cards take one of four paper colors', async () => {
+  const card = await addCard(A, todo, 'Colorful', 21);
+  assert.equal((await as(A, `select color from public.cards where id = $1`, [card]))[0].color, 'white');
+  await as(B, `update public.cards set color = 'yellow' where id = $1`, [card]);
+  await assert.rejects(as(A, `update public.cards set color = 'neon' where id = $1`, [card]), /check constraint/);
 });
 
 test('only the owner can delete the board, and it deletes cleanly', async () => {

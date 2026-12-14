@@ -67,6 +67,18 @@ test('two laptops: invite a teammate, and a card move shows up live', async ({br
   await ana.reload();
   await expect(lane(ana, 'Done').locator('.card-title')).toHaveText(['Record demo', 'Write README']);
 
+  // Ana leaves a note and picks yellow paper; Ben sees both with no reload.
+  await ana.getByRole('button', {name: 'Edit Write README', exact: true}).click();
+  await ana.getByRole('textbox', {name: 'New note'}).fill('Add the schema table');
+  await ana.getByRole('button', {name: 'Add note'}).click();
+  await expect(ana.locator('.note')).toHaveText(/Add the schema table/);
+  await ana.getByRole('radio', {name: 'Yellow'}).check();
+  await ana.getByRole('button', {name: 'Save card'}).click();
+  const benCard = lane(ben, 'Done').locator('.card', {hasText: 'Write README'});
+  await expect(benCard).toContainText('1 note', {timeout: 10_000});
+  await expect(benCard).toHaveAttribute('data-color', 'yellow');
+
   await ben.getByRole('button', {name: 'Activity'}).click();
   await expect(ben.getByText('Ana Test moved "Write README" to Done')).toBeVisible();
+  await expect(ben.getByText('Ana Test left a note on "Write README"')).toBeVisible();
 });

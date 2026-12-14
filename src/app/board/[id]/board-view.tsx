@@ -10,7 +10,7 @@ import {sortableKeyboardCoordinates} from '@dnd-kit/sortable';
 import {supabase} from '@/lib/supabase';
 import {useUser} from '@/lib/use-user';
 import {laneOf, moveItem, type Lanes} from '@/lib/reorder';
-import type {Activity, Board, Card, Column, Member} from '@/lib/types';
+import type {Activity, Board, Card, Column, Member, Note} from '@/lib/types';
 import {CardFace, Lane, initials} from '@/components/Lane';
 import {CardDialog} from '@/components/CardDialog';
 
@@ -24,6 +24,8 @@ export default function BoardView() {
   const [lanes, setLanes] = useState<Lanes>({});
   const [members, setMembers] = useState<Member[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [settling, setSettling] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Card | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -31,14 +33,15 @@ export default function BoardView() {
   const dragging = useRef(false);
 
   const load = useCallback(async () => {
-    const [b, c, k, m, a] = await Promise.all([
+    const [b, c, k, m, a, n] = await Promise.all([
       supabase.from('boards').select('*').eq('id', id).maybeSingle(),
       supabase.from('columns').select('*').eq('board_id', id).order('position'),
       supabase.from('cards').select('*').eq('board_id', id).order('position').order('created_at'),
       supabase.from('board_members').select('user_id, role, profiles(id, name, email)').eq('board_id', id),
       supabase.from('activity').select('id, message, created_at').eq('board_id', id).order('created_at', {ascending: false}).limit(50),
+      supabase.from('card_notes').select('id, card_id, author_id, body, created_at, profiles(name)').eq('board_id', id).order('created_at'),
     ]);
-    const failed = [b, c, k, m, a].find(r => r.error);
+    const failed = [b, c, k, m, a, n].find(r => r.error);
     if (failed?.error) return setError(failed.error.message);
     setBoard(b.data);
     setColumns(c.data!);
@@ -48,6 +51,7 @@ export default function BoardView() {
     }
     setMembers(m.data as unknown as Member[]);
     setActivity(a.data!);
+    setNotes(n.data as unknown as Note[]);
   }, [id]);
 
   // Load, then refetch whenever a teammate changes this board (Supabase Realtime).
@@ -57,7 +61,7 @@ export default function BoardView() {
     let timer: ReturnType<typeof setTimeout>;
     const refresh = () => { clearTimeout(timer); timer = setTimeout(() => { if (!dragging.current) void load(); }, 150); };
     const channel = supabase.channel(`board-${id}`);
-    for (const table of ['cards', 'columns', 'activity', 'board_members']) {
+    for (const table of ['cards', 'columns', 'activity', 'board_members', 'card_notes']) {
       channel.on('postgres_changes', {event: '*', schema: 'public', table, filter: `board_id=eq.${id}`}, refresh);
     }
     channel.subscribe();
@@ -100,6 +104,8 @@ export default function BoardView() {
     const next = moveItem(lanes, cardId, to, index === -1 ? lanes[to].length : index);
     setLanes(next);
     dragging.current = false;
+    setSettling(cardId);
+    setTimeout(() => setSettling(s => (s === cardId ? null : s)), 700);
     await run(supabase.rpc('move_card', {p_card: cardId, p_column: to, p_index: next[to].indexOf(cardId)}));
   }
 
@@ -113,6 +119,8 @@ export default function BoardView() {
     );
   }
   const isOwner = board.owner_id === user.id;
+  const noteCounts: Record<string, number> = {};
+  for (const n of notes) noteCounts[n.card_id] = (noteCounts[n.card_id] ?? 0) + 1;
   const tone = (i: number) => (i === 0 ? 'start' : i === columns.length - 1 ? 'end' : 'mid');
   // Screen readers hear card and column names, not dnd-kit's default internal IDs.
   const cardName = (cid: string | number) => `"${cards[String(cid)]?.title ?? 'card'}"`;
@@ -147,6 +155,7 @@ export default function BoardView() {
           <div className="lanes">
             {columns.map((col, i) => (
               <Lane key={col.id} column={col} tone={tone(i)} cardIds={lanes[col.id] ?? []} cards={cards} members={members}
+                noteCounts={noteCounts} settling={settling}
                 onOpen={setEditing}
                 onAdd={title => run(supabase.from('cards').insert({column_id: col.id, title, position: lanes[col.id]?.length ?? 0}))}
                 onRename={title => run(supabase.from('columns').update({title}).eq('id', col.id))} />
@@ -163,7 +172,11 @@ export default function BoardView() {
             </form>
           </div>
           <DragOverlay>
-            {activeId && cards[activeId] && <div className="card lifted"><CardFace card={cards[activeId]} members={members} /></div>}
+            {activeId && cards[activeId] && (
+              <div className="card lifted" data-color={cards[activeId].color}>
+                <CardFace card={cards[activeId]} members={members} notes={noteCounts[activeId] ?? 0} />
+              </div>
+            )}
           </DragOverlay>
         </DndContext>
 
@@ -185,7 +198,10 @@ export default function BoardView() {
       </div>
 
       {editing && (
-        <CardDialog key={editing.id} card={editing} members={members} onClose={() => setEditing(null)}
+        <CardDialog key={editing.id} card={editing} members={members} userId={user.id}
+          notes={notes.filter(n => n.card_id === editing.id)} onClose={() => setEditing(null)}
+          onAddNote={body => run(supabase.from('card_notes').insert({card_id: editing.id, body}))}
+          onDeleteNote={noteId => run(supabase.from('card_notes').delete().eq('id', noteId))}
           onSave={async changes => { if (await run(supabase.from('cards').update(changes).eq('id', editing.id))) setEditing(null); }}
           onDelete={async () => { if (await run(supabase.from('cards').delete().eq('id', editing.id))) setEditing(null); }} />
       )}

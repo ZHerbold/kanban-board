@@ -138,9 +138,17 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .board-name { font-family: var(--font-body), sans-serif; font-size: 1.25rem; margin: 0; color: var(--paper); }
 .board-notice { margin: 0.75rem 1.25rem 0; }
 .board-body { flex: 1; display: flex; min-height: 0; }
-.lanes { flex: 1; display: flex; gap: 1.25rem; align-items: flex-start; overflow-x: auto; padding: 1.5rem 1rem 2rem; }
+.lanes { flex: 1; display: flex; gap: 1.75rem; align-items: stretch; overflow-x: auto; padding: 1.5rem 1rem 2rem; }
 
-.lane { flex: 1 1 16rem; min-width: 12rem; max-width: 22rem; display: flex; flex-direction: column; max-height: calc(100dvh - 6.5rem); }
+.lane { flex: 1 1 16rem; min-width: 12rem; max-width: 22rem; display: flex; flex-direction: column; max-height: calc(100dvh - 6.5rem); position: relative; }
+/* Walnut strips between columns, running the full height of the board, like the frame along the top. */
+.lanes > * + *::after {
+  content: ''; position: absolute; top: -1.5rem; bottom: -2rem; left: calc(-0.875rem - 0.3125rem); width: 0.625rem; pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 37px, rgb(0 0 0 / 0.12) 37px 39px, transparent 39px 90px),
+    linear-gradient(90deg, #3a2417, var(--walnut-light) 35%, var(--walnut) 70%, #33200f);
+  box-shadow: 2px 0 4px rgb(30 15 5 / 0.35), -1px 0 2px rgb(30 15 5 / 0.25);
+}
 .lane[data-tone='start'] { --pin: var(--pin-start); }
 .lane[data-tone='mid'] { --pin: var(--pin-mid); }
 .lane[data-tone='end'] { --pin: var(--pin-end); }
@@ -170,7 +178,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background:
     linear-gradient(var(--margin), var(--margin)) 0 0.5rem / 100% 1.5px no-repeat,
     repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), var(--rule) calc(1.5rem - 1px) 1.5rem) 0 0.875rem / 100% calc(100% - 0.875rem) no-repeat,
-    var(--paper);
+    var(--card-paper, var(--paper));
   border-radius: var(--radius); box-shadow: var(--shadow-paper);
   rotate: var(--tilt, 0deg); cursor: grab; touch-action: manipulation;
   transition: rotate 180ms ease-out, box-shadow 180ms ease-out;
@@ -181,6 +189,33 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background: radial-gradient(circle at 35% 30%, #fff9 0 12%, transparent 30%), var(--pin, var(--pin-start));
   box-shadow: inset -2px -3px 3px rgb(0 0 0 / 0.25), 2px 3px 3px rgb(40 20 5 / 0.35);
 }
+/* Paper colors, picked in the card editor. */
+[data-color='white'] { --card-paper: var(--paper); --rule: #c5d8ea; }
+[data-color='yellow'] { --card-paper: #fbf0b9; --rule: #c5d8ea; }
+[data-color='blue'] { --card-paper: #dbe9f5; --rule: #b3cbe2; }
+[data-color='manila'] { --card-paper: #ebd8a4; --rule: #d3bf8a; }
+
+/* Finished work gets a faded rubber stamp. */
+.lane[data-tone='end'] .card::after {
+  content: 'Done' / ''; position: absolute; right: 0.625rem; bottom: 0.5rem; pointer-events: none;
+  padding: 0 0.375rem; border: 3px solid currentColor; border-radius: 6px; rotate: -10deg;
+  font-family: var(--font-display); font-size: 1.375rem; line-height: 1.2; color: #2f7d4a; opacity: 0.3;
+}
+.lane[data-tone='end'] .card { padding-bottom: 1.25rem; }
+
+/* Dropped: the pin goes back in and the card swings to rest. */
+.card.settle { animation: settle 650ms ease-out; }
+.card.settle::before { animation: pin-in 300ms ease-out; }
+@keyframes settle {
+  0%   { rotate: calc(var(--tilt, 0deg) + 5deg); }
+  35%  { rotate: calc(var(--tilt, 0deg) - 3deg); }
+  65%  { rotate: calc(var(--tilt, 0deg) + 1.25deg); }
+  100% { rotate: var(--tilt, 0deg); }
+}
+@keyframes pin-in {
+  0% { scale: 1.6; translate: 2px -4px; box-shadow: 6px 9px 6px rgb(40 20 5 / 0.3); }
+  100% { scale: 1; translate: 0 0; }
+}
 .card:hover { rotate: 0deg; box-shadow: 0 2px 2px rgb(60 35 15 / 0.2), 0 10px 16px -6px rgb(60 35 15 / 0.45); }
 .card.ghost { opacity: 0.3; }
 .card.ghost::before { opacity: 0; }
@@ -188,8 +223,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .card.lifted { cursor: grabbing; rotate: 3deg; box-shadow: 0 18px 30px rgb(40 20 5 / 0.4); }
 .card.lifted::before { display: none; }
 .card-title { font-weight: 700; line-height: 1.5rem; padding-right: 2.5rem; overflow-wrap: anywhere; }
-.card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; min-height: 1.75rem; }
-.due { color: var(--muted); }
+.card-meta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; min-height: 1.75rem; }
+.due { color: var(--muted); white-space: nowrap; }
 /* Overdue gets a red rubber stamp. */
 .due.overdue {
   color: var(--danger); font-weight: 700; padding: 0 0.375rem; border: 2px solid currentColor; border-radius: 4px;
@@ -216,7 +251,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 .add-card input::placeholder, .add-lane input::placeholder { color: #4a3826; }
 .add-card input:focus, .add-lane input:focus { background: var(--paper); }
-.add-lane { flex: 0 0 8.5rem; padding-top: 0.25rem; }
+.add-lane { flex: 0 0 8.5rem; padding-top: 0.25rem; position: relative; }
 
 /* Team and Activity: a sheet of paper pinned along the right edge. */
 .panel {
@@ -234,15 +269,42 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 /* The card editor is the card itself, held up close. */
 .card-dialog {
-  width: min(32rem, calc(100vw - 2rem)); border: 0; padding: 1.75rem 1.5rem 1.5rem; color: var(--ink); overflow: visible;
+  width: min(32rem, calc(100vw - 2rem)); border: 0; padding: 1.75rem 1.5rem 1.5rem; color: var(--ink); max-height: calc(100dvh - 2rem); overflow-y: auto;
   background:
     linear-gradient(var(--margin), var(--margin)) 0 4.1rem / 100% 2px no-repeat,
-    var(--paper);
+    var(--card-paper, var(--paper));
+  background-attachment: local;   /* the red line scrolls with the card */
   border-radius: var(--radius); box-shadow: 0 24px 60px rgb(30 15 5 / 0.45); rotate: -0.4deg;
 }
 .card-dialog h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.625rem; }
 .card-dialog::backdrop { background: rgb(40 25 12 / 0.55); }
 .card-dialog .actions { margin-top: 0.5rem; }
+.card-meta .avatar { margin-left: auto; }
+.note-count {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.375rem; font-size: 0.8125rem; font-weight: 700;
+  background: #fde97a; box-shadow: 1px 1px 1px rgb(60 35 15 / 0.25); rotate: 2deg;
+}
+
+/* Paper picker: four swatches. */
+.swatches { border: 0; padding: 0; margin: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.swatches legend { font-weight: 700; font-size: 0.9375rem; padding: 0; margin-bottom: 0.25rem; }
+.swatches label { display: flex; align-items: center; gap: 0.375rem; font-weight: 400; cursor: pointer;
+  padding: 0.25rem 0.625rem 0.25rem 0.375rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.swatches input { width: auto; margin: 0; }
+.swatch { width: 1.125rem; height: 1.125rem; border: 1px solid rgb(0 0 0 / 0.2); background: var(--card-paper, var(--paper)); }
+.swatches label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+
+/* Notes: little sticky notes stuck to the card. */
+.notes { display: grid; gap: 0.625rem; }
+.notes h3 { margin: 0.5rem 0 0; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
+.note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.note {
+  padding: 0.625rem 0.75rem; background: #fde97a; box-shadow: 1px 2px 3px rgb(60 35 15 / 0.3); rotate: -0.6deg;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.note:nth-child(even) { rotate: 0.7deg; background: #fdd9a0; }
+.note footer { display: flex; gap: 0.5rem; align-items: baseline; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--muted); white-space: normal; }
+.note footer .link { margin-left: auto; }
 
 @media (max-width: 40rem) {
   .board-body { flex-direction: column; }
@@ -253,4 +315,5 @@ button:disabled { opacity: 0.6; cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .card.lifted { rotate: 0deg; }
+  .card.settle, .card.settle::before { animation: none; }
 }
