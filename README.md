@@ -68,6 +68,7 @@ Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab t
 ```bash
 npm test             # database rules + reorder logic (runs the real migration in PGlite)
 npm run test:e2e     # the two-laptop test: two browsers, two accounts, live updates (uses .env.local's Supabase project)
+npm run test:mcp     # the MCP server end to end: a throwaway account and board, every tool called through a real MCP client
 ```
 
 The database tests check:
@@ -82,6 +83,26 @@ The database tests check:
 - `move_card` skips filed cards when it renumbers, so a drop lands where it looks like it does.
 
 The end-to-end test signs up two users. User A invites user B, then A drags cards, and B's screen updates with no reload. It also checks the order survives a reload, and that a note and a paper color A adds show up on B's screen. A sets a card limit on a column and B sees the over-limit warning and the progress tape update live. Each sees the other's "here now" pin, and when A picks up a card it lifts on B's screen.
+
+## Talk to the board from Claude (MCP)
+
+`mcp/server.mjs` is a small [MCP](https://modelcontextprotocol.io) server, so Claude Code (or any MCP client) can work on a board directly instead of clicking through the site. Its tools:
+
+| Tool | What it does |
+| --- | --- |
+| `list_boards` | Boards the account is a member of |
+| `read_board` | Columns in order, their cards (with flags, due dates, checklists), and the members |
+| `add_card`, `update_card` | Add a card; change its title, description, due date, flags or assignee |
+| `move_card` | Move a card to a column and position, through the same `move_card` function the site uses |
+| `add_note`, `add_checklist_item`, `check_item` | Notes and checklists |
+
+It signs in as an ordinary member with the public anon key, so row-level security still decides what it can see and do. It never uses the service-role key. Give it its own account, so the activity log shows which changes it made:
+
+1. On the site, create an account for it (for example named "Claude") and invite that email to the boards it should work on.
+2. Copy `mcp/.env.example` to `mcp/.env` (git-ignored) and fill in that account's email and password.
+3. Start Claude Code in this folder. It finds the server in `.mcp.json` and asks you to approve it once.
+
+To take its access away, remove the account from the board. There is no delete tool on purpose: deleting stays a person's job in the site.
 
 ## How this was built
 

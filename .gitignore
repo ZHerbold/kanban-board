@@ -42,3 +42,6 @@ next-env.d.ts
 !.env.example
 /test-results/
 /playwright-report/
+
+# Corkboard MCP server: the member account it signs in as
+/mcp/.env
