@@ -11,6 +11,12 @@ export function BoardSkeleton({error}: {error?: string}) {
       <header className="topbar">
         <Link href="/" className="brand">Corkboard</Link>
         <span className="skeleton-ink on-wood" />
+        <span className="spacer" />
+        {/* The same buttons as the real banner, greyed out, so the banner is the same height and wraps the same way. */}
+        <span className="skeleton-buttons" aria-hidden>
+          <span className="avatars"><span className="avatar" /></span>
+          <button disabled tabIndex={-1}>My cards</button><button disabled tabIndex={-1}>Team</button><button disabled tabIndex={-1}>Activity</button>
+        </span>
       </header>
       <div className="progress-tape"><span className="tape-strip" /></div>
       {error ? <p role="alert" className="notice board-notice">{error}</p> : <p role="status" className="sr-only">Loading board…</p>}

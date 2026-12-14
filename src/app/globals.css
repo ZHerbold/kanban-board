@@ -78,7 +78,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .topbar .muted { color: #d6c3ad; }
 .topbar .link { color: #f3e6cf; }
 .brand { font-size: 1.5rem; line-height: 1; color: var(--paper); text-decoration: none; letter-spacing: 0.02em; }
-.topbar button:not(.link) { background: var(--paper); color: var(--ink); border-color: transparent; }
+.topbar { min-height: 3rem; }
+/* Slim buttons, no taller than the avatars, so the banner stays a thin rail. */
+.topbar button:not(.link) { background: var(--paper); color: var(--ink); border-color: transparent; padding: 0.25rem 0.75rem; font-size: 0.875rem; line-height: 1.25; }
 .topbar button[aria-pressed='true'] { background: var(--tape); box-shadow: inset 0 0 0 2px var(--ink); }
 
 /* ── Sign-in: one index card pinned to the cork ──────────────────────── */
@@ -601,3 +603,5 @@ body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut
 @media (prefers-reduced-motion: reduce) {
   .card.blank, .card.blank::before { animation: none; }
 }
+.skeleton-buttons { display: contents; }
+.skeleton-buttons button { cursor: default; }
