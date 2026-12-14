@@ -1,69 +1,55 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+import {useCallback, useEffect, useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {supabase} from '@/lib/supabase';
+import {useUser} from '@/lib/use-user';
+import type {Board} from '@/lib/types';
 
-export default function Home() {
+export default function BoardsPage() {
+  const user = useUser();
+  const router = useRouter();
+  const [boards, setBoards] = useState<Board[] | null>(null);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const {data, error} = await supabase.from('boards').select('*').order('created_at');
+    if (error) setError(error.message); else setBoards(data);
+  }, []);
+  useEffect(() => { if (user) void load(); }, [user, load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    const {data, error} = await supabase.rpc('create_board', {p_name: name});
+    if (error) return setError(error.message);
+    router.push(`/board/${data}`);
+  }
+
+  if (!user) return null;
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="page">
+      <header className="topbar">
+        <span className="brand">Lanes</span>
+        <span className="muted">{user.email}</span>
+        <button className="link" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      </header>
+      <h1>Your boards</h1>
+      {error && <p role="alert" className="notice">{error}</p>}
+      {boards?.length === 0 && <p className="muted">No boards yet. Name your first one below.</p>}
+      <ul className="board-list">
+        {boards?.map(b => (
+          <li key={b.id}>
+            <Link href={`/board/${b.id}`}>{b.name}</Link>
+            <span className="muted">{b.owner_id === user.id ? 'Yours' : 'Shared with you'}</span>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={create} className="inline-form">
+        <label className="sr-only" htmlFor="new-board">Board name</label>
+        <input id="new-board" placeholder="Board name" value={name} onChange={e => setName(e.target.value)} required maxLength={80} />
+        <button className="primary">Create board</button>
+      </form>
+    </main>
   );
 }

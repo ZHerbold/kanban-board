@@ -1,0 +1,86 @@
+'use client';
+import {useState} from 'react';
+import {useDroppable} from '@dnd-kit/core';
+import {SortableContext, useSortable, verticalListSortingStrategy} from '@dnd-kit/sortable';
+import {CSS} from '@dnd-kit/utilities';
+import type {Card, Column, Member} from '@/lib/types';
+
+type LaneProps = {
+  column: Column; tone: 'start' | 'mid' | 'end'; cardIds: string[]; cards: Record<string, Card>;
+  members: Member[]; onOpen: (card: Card) => void; onAdd: (title: string) => void; onRename: (title: string) => void;
+};
+
+export function Lane({column, tone, cardIds, cards, members, onOpen, onAdd, onRename}: LaneProps) {
+  const {setNodeRef, isOver} = useDroppable({id: column.id});
+  const [renaming, setRenaming] = useState(false);
+  const [title, setTitle] = useState('');
+
+  function saveTitle(value: string) {
+    setRenaming(false);
+    if (value.trim() && value.trim() !== column.title) onRename(value.trim());
+  }
+
+  return (
+    <section className="lane" data-tone={tone} aria-labelledby={`lane-${column.id}`}>
+      <header className="lane-head">
+        {renaming ? (
+          <input autoFocus defaultValue={column.title} maxLength={40} aria-label="Column name"
+            onBlur={e => saveTitle(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') saveTitle(e.currentTarget.value); if (e.key === 'Escape') setRenaming(false); }} />
+        ) : (
+          <h2 id={`lane-${column.id}`}>
+            <button className="lane-title" onClick={() => setRenaming(true)} title="Rename column">{column.title}</button>
+          </h2>
+        )}
+        <span className="count" aria-label={`${cardIds.length} cards`}>{cardIds.length}</span>
+      </header>
+      <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
+        <ol ref={setNodeRef} className={`cards${isOver ? ' over' : ''}`}>
+          {cardIds.map(id => cards[id] && (
+            <SortableCard key={id} card={cards[id]} members={members} onOpen={onOpen} />
+          ))}
+        </ol>
+      </SortableContext>
+      <form className="add-card" onSubmit={e => { e.preventDefault(); if (title.trim()) { onAdd(title.trim()); setTitle(''); } }}>
+        <label className="sr-only" htmlFor={`add-${column.id}`}>New card in {column.title}</label>
+        <input id={`add-${column.id}`} placeholder="Add a card" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
+      </form>
+    </section>
+  );
+}
+
+function SortableCard({card, members, onOpen}: {card: Card; members: Member[]; onOpen: (card: Card) => void}) {
+  const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: card.id});
+  return (
+    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition}}
+      className={`card${isDragging ? ' ghost' : ''}`} {...attributes} {...listeners}
+      aria-roledescription="draggable card" onClick={() => onOpen(card)}>
+      <CardFace card={card} members={members} />
+      <button className="edit" onClick={e => { e.stopPropagation(); onOpen(card); }} aria-label={`Edit ${card.title}`}>Edit</button>
+    </li>
+  );
+}
+
+export function CardFace({card, members}: {card: Card; members: Member[]}) {
+  const assignee = members.find(m => m.user_id === card.assignee_id)?.profiles;
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  const overdue = card.due_date !== null && card.due_date < today;
+  return (
+    <>
+      <span className="card-title">{card.title}</span>
+      {(card.due_date || assignee) && (
+        <span className="card-meta">
+          {card.due_date && (
+            <span className={overdue ? 'due overdue' : 'due'}>
+              {overdue ? 'Overdue ' : 'Due '}
+              {new Date(card.due_date + 'T00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}
+            </span>
+          )}
+          {assignee && <span className="avatar" title={assignee.name}>{initials(assignee.name)}</span>}
+        </span>
+      )}
+    </>
+  );
+}
+
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
