@@ -88,12 +88,12 @@ function SortableCard({card, members, notes, settling, finished, onOpen}: {
   );
 }
 
-// finished: the card is in the last column, so its due date no longer needs a warning.
+// finished: the card is in the last column, so its due date no longer matters and is hidden.
 export function CardFace({card, members, notes = 0, finished = false}: {card: Card; members: Member[]; notes?: number; finished?: boolean}) {
   const assignee = members.find(m => m.user_id === card.assignee_id)?.profiles;
   const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
-  const due = card.due_date ? dueStatus(card.due_date, today) : null;
-  const kind = finished ? 'later' : due?.kind;
+  const due = card.due_date && !finished ? dueStatus(card.due_date, today) : null;
+  const kind = due?.kind;
   return (
     <>
       <span className="card-title">{card.title}</span>
@@ -107,7 +107,7 @@ export function CardFace({card, members, notes = 0, finished = false}: {card: Ca
               {due.label}
             </span>
           )}
-          {due && kind !== 'soon' && <span className={kind === 'overdue' ? 'due overdue' : 'due'}>{finished ? due.label.replace(/^Overdue/, 'Due') : due.label}</span>}
+          {due && kind !== 'soon' && <span className={kind === 'overdue' ? 'due overdue' : 'due'}>{due.label}</span>}
           {notes > 0 && <span className="note-count">{notes} {notes === 1 ? 'note' : 'notes'}</span>}
           {assignee && <span className="avatar" title={assignee.name}>{initials(assignee.name)}</span>}
         </span>

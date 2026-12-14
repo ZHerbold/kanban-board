@@ -21,7 +21,7 @@ ITS 252 Web Development, Final Project 1. A multi-user task board that saves eve
 | Stretch: work-in-progress limit per column | `columns.wip_limit` (migration `003_wip_limits.sql`). Click a column's card count to set it. Over the limit, the count reads "4/3" in red and the column's tape turns pink. It warns rather than blocking the move. |
 | Extra: paper colors | White, yellow, blue or manila index cards (`cards.color`), picked in the card editor |
 | Extra: progress | Masking tape colored in with green highlighter, "12 of 18 done" (`src/components/ProgressTape.tsx`), on each board and on the boards list. Done means in the last column. |
-| Extra: due soon | Cards due today through two days out get a paper tag held on with a paperclip (`src/lib/due.ts`); overdue ones get a red stamp. Cards already in the last column don't warn. |
+| Extra: due soon | Cards due today through two days out get a paper tag held on with a paperclip (`src/lib/due.ts`); overdue ones get a red stamp. Cards in the last column hide their due date. |
 
 Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab to a card, Space to pick up, arrow keys, Space to drop).
 
