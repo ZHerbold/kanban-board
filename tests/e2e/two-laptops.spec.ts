@@ -55,6 +55,20 @@ test('two laptops: invite a teammate, and a card move shows up live', async ({br
   await ben.reload();
   await expect(lane(ben, 'To Do').locator('.card', {hasText: 'Write README'})).toBeVisible();
 
+  // Both have the board open: each sees the other's "here now" pin.
+  await expect(ana.getByRole('group', {name: 'Board members, 1 other here now'})).toBeVisible({timeout: 10_000});
+  await expect(ben.getByRole('group', {name: 'Board members, 1 other here now'})).toBeVisible({timeout: 10_000});
+
+  // Ana picks up a card; on Ben's screen it lifts off the board with her name on it. Escape puts it back.
+  const demo = await lane(ana, 'To Do').locator('.card', {hasText: 'Record demo'}).boundingBox();
+  await ana.mouse.move(demo!.x + demo!.width / 2, demo!.y + demo!.height / 2);
+  await ana.mouse.down();
+  await ana.mouse.move(demo!.x + demo!.width / 2 + 30, demo!.y + demo!.height / 2 + 30, {steps: 5});
+  await expect(lane(ben, 'To Do').locator('.card.held', {hasText: 'Record demo'})).toContainText('is moving this', {timeout: 10_000});
+  await ana.keyboard.press('Escape');
+  await ana.mouse.up();
+  await expect(lane(ben, 'To Do').locator('.card.held')).toHaveCount(0, {timeout: 10_000});
+
   // Ana sets a work-in-progress limit of 1 on To Do, which has 2 cards: both screens warn.
   await ana.getByRole('button', {name: /^2 cards\. Set a card limit/}).first().click();
   await ana.getByLabel('Card limit for To Do, blank for none').fill('1');

@@ -1,26 +1,34 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
-import type {Card, Member, Note, Paper} from '@/lib/types';
+import {LABELS, type Card, type Check, type Label, type Member, type Note, type Paper} from '@/lib/types';
 
 const PAPERS: [Paper, string][] = [['white', 'White'], ['yellow', 'Yellow'], ['blue', 'Blue'], ['manila', 'Manila']];
 
 type Props = {
-  card: Card; members: Member[]; notes: Note[]; userId: string;
-  onSave: (changes: Pick<Card, 'title' | 'description' | 'assignee_id' | 'due_date' | 'color'>) => void;
+  card: Card; members: Member[]; notes: Note[]; checks: Check[]; userId: string;
+  onSave: (changes: Pick<Card, 'title' | 'description' | 'assignee_id' | 'due_date' | 'color' | 'labels'>) => void;
   onDelete: () => void; onClose: () => void;
   onAddNote: (body: string) => Promise<boolean>; onDeleteNote: (id: string) => void;
+  onAddCheck: (body: string) => Promise<boolean>; onToggleCheck: (id: string, done: boolean) => void; onDeleteCheck: (id: string) => void;
 };
 
-export function CardDialog({card, members, notes, userId, onSave, onDelete, onClose, onAddNote, onDeleteNote}: Props) {
+export function CardDialog({card, members, notes, checks, userId, onSave, onDelete, onClose, onAddNote, onDeleteNote,
+  onAddCheck, onToggleCheck, onDeleteCheck}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
   const [assignee, setAssignee] = useState(card.assignee_id ?? '');
   const [due, setDue] = useState(card.due_date ?? '');
   const [color, setColor] = useState<Paper>(card.color);
+  const [labels, setLabels] = useState<Label[]>(card.labels ?? []);
   const [note, setNote] = useState('');
+  const [item, setItem] = useState('');
 
   useEffect(() => { ref.current?.showModal(); }, []);
+
+  async function addItem() {
+    if (item.trim() && await onAddCheck(item.trim())) setItem('');
+  }
 
   async function addNote() {
     if (note.trim() && await onAddNote(note.trim())) setNote('');
@@ -30,7 +38,7 @@ export function CardDialog({card, members, notes, userId, onSave, onDelete, onCl
     <dialog ref={ref} className="card-dialog" data-color={color} onClose={onClose} aria-labelledby="card-dialog-title">
       <form method="dialog" className="stack" onSubmit={e => {
         e.preventDefault();
-        onSave({title: title.trim(), description, assignee_id: assignee || null, due_date: due || null, color});
+        onSave({title: title.trim(), description, assignee_id: assignee || null, due_date: due || null, color, labels});
       }}>
         <h2 id="card-dialog-title">Edit card</h2>
         <label>Title<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={120} /></label>
@@ -53,6 +61,38 @@ export function CardDialog({card, members, notes, userId, onSave, onDelete, onCl
             </label>
           ))}
         </fieldset>
+
+        <fieldset className="swatches label-picker">
+          <legend>Flags</legend>
+          {LABELS.map(([value, name]) => (
+            <label key={value} data-label={value}>
+              <input type="checkbox" checked={labels.includes(value)}
+                onChange={e => setLabels(e.target.checked ? [...labels, value] : labels.filter(l => l !== value))} />
+              <span className="flag-swatch" aria-hidden />{name}
+            </label>
+          ))}
+        </fieldset>
+
+        {/* Checklist items save on their own, straight away, like notes. */}
+        <section className="checklist" aria-labelledby="checklist-title">
+          <h3 id="checklist-title">Checklist{checks.length > 0 && <span className="muted"> {checks.filter(c => c.done).length} of {checks.length}</span>}</h3>
+          {checks.length > 0 && (
+            <ul className="check-list">
+              {checks.map(c => (
+                <li key={c.id}>
+                  <label><input type="checkbox" checked={c.done} onChange={e => onToggleCheck(c.id, e.target.checked)} />{c.body}</label>
+                  <button type="button" className="link" onClick={() => onDeleteCheck(c.id)}>Remove<span className="sr-only"> {c.body}</span></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="row">
+            <input aria-label="New checklist item" value={item} maxLength={200} onChange={e => setItem(e.target.value)}
+              placeholder={checks.length ? 'Add an item' : 'Break this card into steps'}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void addItem(); } }} />
+            <button type="button" disabled={!item.trim()} onClick={addItem}>Add item</button>
+          </div>
+        </section>
 
         {/* Notes save on their own, straight away; a textarea so Enter adds a line instead of saving the card. */}
         <section className="notes" aria-labelledby="notes-title">
@@ -82,7 +122,7 @@ export function CardDialog({card, members, notes, userId, onSave, onDelete, onCl
         </section>
 
         <div className="row actions">
-          <button type="button" className="danger" onClick={() => { if (confirm(`Delete "${card.title}"? This can't be undone.`)) onDelete(); }}>
+          <button type="button" className="danger" onClick={onDelete}>
             Delete card
           </button>
           <span className="spacer" />

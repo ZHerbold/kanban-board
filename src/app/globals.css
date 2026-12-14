@@ -226,7 +226,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .cards {
   list-style: none; margin: 0; padding: 0.5rem 0.375rem 0.25rem; display: grid; gap: 1.125rem 1.25rem; align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));   /* wide columns pin cards side by side */
-  min-height: 5rem; overflow-y: auto; border-radius: var(--radius); border: 2px dashed transparent;
+  min-height: 5rem; overflow: hidden auto; border-radius: var(--radius); border: 2px dashed transparent;
 }
 .cards.over { border-color: rgb(252 249 241 / 0.7); background: rgb(252 249 241 / 0.12); }
 
@@ -287,7 +287,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .card.lifted { cursor: grabbing; rotate: 3deg; box-shadow: 0 18px 30px rgb(40 20 5 / 0.4); }
 .card.lifted::before { display: none; }
 .card-title { font-weight: 700; line-height: 1.5rem; padding-right: 2.5rem; overflow-wrap: anywhere; }
-.card-meta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; min-height: 1.75rem; }
+.card-meta { display: flex; flex-wrap: wrap; gap: 0.375rem 0.5rem; align-items: center; font-size: 0.875rem; min-height: 1.75rem; }
 .due { color: var(--muted); white-space: nowrap; }
 /* Overdue gets a red rubber stamp. */
 .due.overdue {
@@ -392,7 +392,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 /* Notes: little sticky notes stuck to the card. */
 .notes { display: grid; gap: 0.625rem; }
-.notes h3 { margin: 0.5rem 0 0; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
+.notes h3, .checklist h3 { margin: 0.5rem 0 0; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
 .note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .note {
   padding: 0.625rem 0.75rem; background: #fde97a; box-shadow: 1px 2px 3px rgb(60 35 15 / 0.3); rotate: -0.6deg;
@@ -420,3 +420,132 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .card.settle, .card.settle::before, .card.settle::after { animation: none; }
   .highlight { transition: none; }
 }
+
+/* ── Label flags: little paper tabs stuck to the top edge of a card ──────── */
+[data-label='bug'] { --flag: #c23f2a; --flag-ink: #fff; }
+[data-label='design'] { --flag: #7b4fb5; --flag-ink: #fff; }
+[data-label='docs'] { --flag: #2d6ca4; --flag-ink: #fff; }
+[data-label='feature'] { --flag: #2e7a3d; --flag-ink: #fff; }
+[data-label='urgent'] { --flag: #f0a020; --flag-ink: var(--ink); }
+/* Top right, under the pin if they reach it, as if the pin went through them. */
+.flags { position: absolute; top: -0.625rem; right: 0.625rem; display: flex; gap: 0.25rem; z-index: 0; }
+.flag {
+  padding: 0.1875rem 0.4375rem 0.3125rem; border: 0; border-radius: 2px 2px 0 0; min-height: 0;
+  font-size: 0.6875rem; font-weight: 700; line-height: 1; color: var(--flag-ink); background: var(--flag);
+  box-shadow: 0 1px 1px rgb(40 20 5 / 0.3); rotate: -2deg;
+}
+.flag:nth-child(even) { rotate: 1.5deg; }
+button.flag:hover { translate: 0 -2px; }
+.card:has(.flags) { padding-top: 1.125rem; }
+/* A flagged card is pinned at its left corner, clear of the flags. */
+.card:has(.flags)::before { left: 1.125rem; }
+.card:has(.flags) .edit { top: 0.875rem; }
+.filter-chip {
+  display: inline-flex; gap: 0.375rem; align-items: center; font-weight: 700;
+  background: var(--flag) !important; color: var(--flag-ink) !important;
+}
+.label-picker .flag-swatch { width: 0.875rem; height: 0.875rem; border-radius: 2px; background: var(--flag); }
+
+/* ── Checklist ──────────────────────────────────────────────────────────── */
+.check-count {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.375rem; font-size: 0.8125rem; font-weight: 700;
+  border: 1.5px solid var(--line); border-radius: 4px; background: rgb(255 255 255 / 0.6);
+}
+.check-count.complete { color: #2f7d4a; border-color: currentColor; }
+.checklist h3 .muted { font-weight: 400; font-size: 0.9375rem; }
+.check-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.25rem; }
+.check-list li { display: flex; align-items: center; gap: 0.75rem; }
+.check-list label { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; flex: 1; }
+.check-list input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: #2f7d4a; }
+.check-list label:has(:checked) { text-decoration: line-through; color: var(--muted); }
+.checklist .row { flex-wrap: nowrap; }
+.checklist .row input { flex: 1; }
+
+/* ── Old paper: cards that haven't moved yellow, then curl at the corner ── */
+.card[data-age='aging'] { filter: sepia(0.22) saturate(1.1); }
+.card[data-age='old'] {
+  filter: sepia(0.45) saturate(1.2) brightness(0.97);
+}
+.card[data-age='old']::after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 1.25rem; height: 1.25rem; pointer-events: none;
+  background: linear-gradient(315deg, #a98157 50%, #d9c89f 50%, #efe3c4 75%, #d4c091); border-radius: 0 0 var(--radius) 0;
+  box-shadow: -1px -1px 2px rgb(40 20 5 / 0.25);
+}
+
+/* ── Filters fade the cards that don't match; they stay draggable ───────── */
+.card.dimmed { opacity: 0.28; filter: grayscale(0.7); }
+.card.dimmed:hover, .card.dimmed:focus-within { opacity: 0.7; }
+
+/* ── A teammate is dragging this card on their screen ───────────────────── */
+.card.held { rotate: calc(var(--tilt, 0deg) + 2deg); translate: 0 -3px; box-shadow: 0 14px 22px rgb(40 20 5 / 0.38); }
+.card.held::before { opacity: 0; }
+.held-tag {
+  position: absolute; top: -0.75rem; right: 0.5rem; z-index: 2; padding: 0.125rem 0.5rem;
+  font-size: 0.75rem; font-weight: 700; color: var(--paper); background: var(--ink); border-radius: 999px;
+}
+.avatars .avatar.here { position: relative; box-shadow: 0 0 0 2px #3fa34d; }
+.avatars .avatar.here::after {
+  content: ''; position: absolute; top: -0.3rem; right: -0.2rem; width: 0.625rem; height: 0.625rem; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff9 0 15%, transparent 35%), var(--pin-end);
+  box-shadow: 1px 2px 2px rgb(0 0 0 / 0.35);
+}
+
+/* ── Undo delete: the card drops off the board ─────────────────────────── */
+.card.falling { animation: fall 450ms ease-in forwards; pointer-events: none; }
+.card.falling::before { opacity: 0; }
+@keyframes fall {
+  to { translate: 0.75rem 3rem; rotate: 18deg; opacity: 0; }
+}
+.undo-note {
+  position: fixed; left: 50%; bottom: 1.5rem; translate: -50% 0; z-index: 20; rotate: -1deg;
+  display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 1rem;
+  background: #fde97a; color: var(--ink); font-weight: 700; box-shadow: 0 10px 24px rgb(40 20 5 / 0.4);
+}
+.undo-note button { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
+
+/* ── File away: finished cards go into a manila envelope ───────────────── */
+.filing { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem 0.375rem 0; flex-wrap: wrap; }
+.file-away { background: none; border: 0; padding: 0.25rem 0; color: var(--paper); text-decoration: underline; text-shadow: 0 1px 2px rgb(40 20 5 / 0.6); }
+.envelope {
+  position: relative; padding: 1.125rem 1rem 0.5rem; min-width: 6.5rem; border: 0; border-radius: 2px; rotate: 2deg;
+  font-family: var(--font-display); font-size: 1rem; color: var(--ink);
+  background: linear-gradient(160deg, #e7cf93, #d6b673); box-shadow: 0 3px 6px rgb(40 20 5 / 0.35);
+}
+.envelope::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 1rem;
+  background: linear-gradient(to bottom right, transparent 49%, #c9a75f 50%) left / 50% 100% no-repeat,
+              linear-gradient(to bottom left, transparent 49%, #c9a75f 50%) right / 50% 100% no-repeat;
+  rotate: 180deg;
+}
+.filed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-height: 60vh; overflow-y: auto; }
+.filed-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.falling { animation: none; opacity: 0; }
+  button.flag:hover { translate: none; }
+}
+
+/* ── Cobwebs gather in the corners of an empty column ─────────────────── */
+.cards:not(:has(.card)) {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23fffaf0' stroke-opacity='.75' stroke-width='.7'%3E%3Cpath d='M0 0L56.0 0.0M0 0L53.3 17.3M0 0L45.3 32.9M0 0L32.9 45.3M0 0L17.3 53.3M0 0L0.0 56.0M12.0 0.0Q9.5 1.5 11.4 3.7M11.4 3.7Q8.6 4.4 9.7 7.1M9.7 7.1Q6.8 6.8 7.1 9.7M7.1 9.7Q4.4 8.6 3.7 11.4M3.7 11.4Q1.5 9.5 0.0 12.0M23.0 0.0Q18.2 2.9 21.9 7.1M21.9 7.1Q16.4 8.4 18.6 13.5M18.6 13.5Q13.0 13.0 13.5 18.6M13.5 18.6Q8.4 16.4 7.1 21.9M7.1 21.9Q2.9 18.2 0.0 23.0M34.0 0.0Q26.9 4.3 32.3 10.5M32.3 10.5Q24.2 12.3 27.5 20.0M27.5 20.0Q19.2 19.2 20.0 27.5M20.0 27.5Q12.3 24.2 10.5 32.3M10.5 32.3Q4.3 26.9 0.0 34.0M45.0 0.0Q35.6 5.6 42.8 13.9M42.8 13.9Q32.1 16.3 36.4 26.5M36.4 26.5Q25.5 25.5 26.5 36.4M26.5 36.4Q16.3 32.1 13.9 42.8M13.9 42.8Q5.6 35.6 0.0 45.0'/%3E%3C/g%3E%3C/svg%3E") left top / 3.75rem no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate%2860 0%29 scale%28-1 1%29' fill='none' stroke='%23fffaf0' stroke-opacity='.75' stroke-width='.7'%3E%3Cpath d='M0 0L56.0 0.0M0 0L53.3 17.3M0 0L45.3 32.9M0 0L32.9 45.3M0 0L17.3 53.3M0 0L0.0 56.0M12.0 0.0Q9.5 1.5 11.4 3.7M11.4 3.7Q8.6 4.4 9.7 7.1M9.7 7.1Q6.8 6.8 7.1 9.7M7.1 9.7Q4.4 8.6 3.7 11.4M3.7 11.4Q1.5 9.5 0.0 12.0M23.0 0.0Q18.2 2.9 21.9 7.1M21.9 7.1Q16.4 8.4 18.6 13.5M18.6 13.5Q13.0 13.0 13.5 18.6M13.5 18.6Q8.4 16.4 7.1 21.9M7.1 21.9Q2.9 18.2 0.0 23.0M34.0 0.0Q26.9 4.3 32.3 10.5M32.3 10.5Q24.2 12.3 27.5 20.0M27.5 20.0Q19.2 19.2 20.0 27.5M20.0 27.5Q12.3 24.2 10.5 32.3M10.5 32.3Q4.3 26.9 0.0 34.0M45.0 0.0Q35.6 5.6 42.8 13.9M42.8 13.9Q32.1 16.3 36.4 26.5M36.4 26.5Q25.5 25.5 26.5 36.4M26.5 36.4Q16.3 32.1 13.9 42.8M13.9 42.8Q5.6 35.6 0.0 45.0'/%3E%3C/g%3E%3C/svg%3E") right top / 3.75rem no-repeat;
+}
+
+/* ── Edit: a scrap of masking tape with a pencil ─────────────────────── */
+.edit {
+  border: 0; border-radius: 0; padding: 0.125rem 0.5rem 0.0625rem; rotate: 4deg;
+  font-family: var(--font-display); font-size: 0.875rem; color: var(--ink);
+  background: rgb(239 229 203 / 0.95); box-shadow: 0 1px 2px rgb(40 20 5 / 0.3);
+  clip-path: polygon(0 6%, 4% 0, 96% 5%, 100% 0, 98% 94%, 100% 100%, 3% 97%, 0 100%, 2% 50%);
+}
+.edit::before { content: '✎ ' / ''; }
+.edit:hover { background: var(--tape); }
+.edit:focus-visible { outline-offset: -3px; }
+
+/* ── A wooden frame around the whole corkboard ───────────────────────── */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  border: 0.875rem solid var(--walnut);
+  border-image: linear-gradient(135deg, #6a4529, #3a2417 22%, #5b3a24 45%, #33200f 70%, #6a4529) 1;
+  box-shadow: inset 0 0 0 1px rgb(255 240 220 / 0.12), inset 0 0 14px rgb(20 10 2 / 0.55);
+}
+@media (max-width: 40rem) { body::after { border-width: 0.4375rem; } }

@@ -3,17 +3,23 @@ import {useState} from 'react';
 import {useDroppable} from '@dnd-kit/core';
 import {SortableContext, rectSortingStrategy, useSortable} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
-import type {Card, Column, Member} from '@/lib/types';
+import {LABELS, type Card, type Column, type Label, type Member} from '@/lib/types';
 import {dueStatus} from '@/lib/due';
+import {paperAge} from '@/lib/age';
+
+// What the board knows about a card beyond its own row.
+export type Extras = {notes: number; checks?: {done: number; total: number}; heldBy?: string; dimmed?: boolean};
 
 type LaneProps = {
   column: Column; tone: 'start' | 'mid' | 'end'; cardIds: string[]; cards: Record<string, Card>;
-  members: Member[]; noteCounts: Record<string, number>; settling: string | null;
+  members: Member[]; extras: Record<string, Extras>; settling: string | null; falling: string | null; filedCount: number;
   onOpen: (card: Card) => void; onAdd: (title: string) => void; onRename: (title: string) => void;
-  onSetLimit: (limit: number | null) => void;
+  onSetLimit: (limit: number | null) => void; onLabel: (label: Label) => void;
+  onFile: () => void; onOpenFiled: () => void;
 };
 
-export function Lane({column, tone, cardIds, cards, members, noteCounts, settling, onOpen, onAdd, onRename, onSetLimit}: LaneProps) {
+export function Lane({column, tone, cardIds, cards, members, extras, settling, falling, filedCount,
+  onOpen, onAdd, onRename, onSetLimit, onLabel, onFile, onOpenFiled}: LaneProps) {
   const {setNodeRef, isOver} = useDroppable({id: column.id});
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState('');
@@ -61,8 +67,8 @@ export function Lane({column, tone, cardIds, cards, members, noteCounts, settlin
       <SortableContext items={cardIds} strategy={rectSortingStrategy}>
         <ol ref={setNodeRef} className={`cards${isOver ? ' over' : ''}`}>
           {cardIds.map(id => cards[id] && (
-            <SortableCard key={id} card={cards[id]} members={members} notes={noteCounts[id] ?? 0} settling={settling === id}
-              finished={tone === 'end'} onOpen={onOpen} />
+            <SortableCard key={id} card={cards[id]} members={members} extras={extras[id] ?? {notes: 0}}
+              settling={settling === id} falling={falling === id} finished={tone === 'end'} onOpen={onOpen} onLabel={onLabel} />
           ))}
         </ol>
       </SortableContext>
@@ -70,34 +76,66 @@ export function Lane({column, tone, cardIds, cards, members, noteCounts, settlin
         <label className="sr-only" htmlFor={`add-${column.id}`}>New card in {column.title}</label>
         <input id={`add-${column.id}`} placeholder="+ Add a card" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
       </form>
+      {/* Finished cards can be filed into an envelope: off the board, still counted as done. */}
+      {tone === 'end' && (cardIds.length > 0 || filedCount > 0) && (
+        <div className="filing">
+          {cardIds.length > 0 && (
+            <button className="file-away" onClick={onFile}>File away {cardIds.length} finished</button>
+          )}
+          {filedCount > 0 && (
+            <button className="envelope" onClick={onOpenFiled} aria-label={`Open the envelope: ${filedCount} filed ${filedCount === 1 ? 'card' : 'cards'}`}>
+              {filedCount} filed
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-function SortableCard({card, members, notes, settling, finished, onOpen}: {
-  card: Card; members: Member[]; notes: number; settling: boolean; finished: boolean; onOpen: (card: Card) => void;
+function SortableCard({card, members, extras, settling, falling, finished, onOpen, onLabel}: {
+  card: Card; members: Member[]; extras: Extras; settling: boolean; falling: boolean; finished: boolean;
+  onOpen: (card: Card) => void; onLabel: (label: Label) => void;
 }) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: card.id});
+  // Finished cards don't age: sitting in Done is where they belong.
+  const {age, days} = finished ? {age: 'fresh' as const, days: 0} : paperAge(card.moved_at, Date.now());
+  const classes = ['card', isDragging && 'ghost', settling && 'settle', falling && 'falling', extras.dimmed && 'dimmed', extras.heldBy && 'held'];
   return (
     <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`} as React.CSSProperties}
-      className={`card${isDragging ? ' ghost' : ''}${settling ? ' settle' : ''}`} data-color={card.color} {...attributes} {...listeners}
+      className={classes.filter(Boolean).join(' ')} data-color={card.color} data-age={age} {...attributes} {...listeners}
       aria-roledescription="draggable card" onClick={() => onOpen(card)}>
-      <CardFace card={card} members={members} notes={notes} finished={finished} />
+      <CardFace card={card} members={members} extras={extras} finished={finished} onLabel={onLabel} />
+      {age !== 'fresh' && <span className="sr-only">Not moved in {days} days.</span>}
+      {extras.heldBy && <span className="held-tag">{extras.heldBy} is moving this</span>}
       <button className="edit" onClick={e => { e.stopPropagation(); onOpen(card); }} aria-label={`Edit ${card.title}`}>Edit</button>
     </li>
   );
 }
 
 // finished: the card is in the last column, so its due date no longer matters and is hidden.
-export function CardFace({card, members, notes = 0, finished = false}: {card: Card; members: Member[]; notes?: number; finished?: boolean}) {
+// onLabel: given on the board, so a flag filters by its label; the drag preview leaves it out.
+export function CardFace({card, members, extras = {notes: 0}, finished = false, onLabel}: {
+  card: Card; members: Member[]; extras?: Extras; finished?: boolean; onLabel?: (label: Label) => void;
+}) {
   const assignee = members.find(m => m.user_id === card.assignee_id)?.profiles;
   const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
   const due = card.due_date && !finished ? dueStatus(card.due_date, today) : null;
   const kind = due?.kind;
+  const {notes, checks} = extras;
+  const flags = LABELS.filter(([value]) => card.labels?.includes(value));
   return (
     <>
+      {flags.length > 0 && (
+        <span className="flags">
+          {flags.map(([value, name]) => onLabel ? (
+            <button key={value} className="flag" data-label={value} title={`Show only ${name} cards`}
+              onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onLabel(value); }}>{name}</button>
+          ) : <span key={value} className="flag" data-label={value}>{name}</span>)}
+        </span>
+      )}
       <span className="card-title">{card.title}</span>
-      {(due || assignee || notes > 0) && (
+      {(due || assignee || notes > 0 || checks) && (
         <span className="card-meta">
           {due && kind === 'soon' && (
             <span className="clip-tag">
@@ -108,6 +146,12 @@ export function CardFace({card, members, notes = 0, finished = false}: {card: Ca
             </span>
           )}
           {due && kind !== 'soon' && <span className={kind === 'overdue' ? 'due overdue' : 'due'}>{due.label}</span>}
+          {checks && (
+            <span className={`check-count${checks.done === checks.total ? ' complete' : ''}`}
+              aria-label={`${checks.done} of ${checks.total} checklist items done`}>
+              <span aria-hidden>☑</span> {checks.done}/{checks.total}
+            </span>
+          )}
           {notes > 0 && <span className="note-count">{notes} {notes === 1 ? 'note' : 'notes'}</span>}
           {assignee && <span className="avatar" title={assignee.name}>{initials(assignee.name)}</span>}
         </span>
