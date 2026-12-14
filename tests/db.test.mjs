@@ -1,0 +1,83 @@
+// Runs the real migration in PGlite (in-process Postgres) and checks the security rules and RPCs.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+const db = new PGlite();
+await db.exec(await readFile(new URL('./supabase-stub.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/001_kanban.sql', import.meta.url), 'utf8'));
+
+const signUp = async (email, name) =>
+  (await db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
+    [email, JSON.stringify({name})])).rows[0].id;
+
+// Run one query as a signed-in user, with Row Level Security applied.
+async function as(uid, sql, params = []) {
+  await db.exec(`select set_config('request.jwt.claim.sub', '${uid}', false); set role authenticated;`);
+  try { return (await db.query(sql, params)).rows; }
+  finally { await db.exec('reset role'); }
+}
+
+const A = await signUp('Ana@Example.com', 'Ana');
+const B = await signUp('ben@example.com', 'Ben');
+const C = await signUp('cy@example.com', 'Cy');
+const anonymous = (await db.query(`insert into auth.users (email) values (null) returning id`)).rows[0].id;
+
+const board = (await as(A, `select public.create_board('Project 2') as id`))[0].id;
+const cols = await as(A, `select id, title from public.columns where board_id = $1 order by position`, [board]);
+const [todo, , done] = cols.map(c => c.id);
+const order = col => as(A, `select title from public.cards where column_id = $1 order by position`, [col])
+  .then(rows => rows.map(r => r.title));
+const addCard = (uid, col, title, position) =>
+  as(uid, `insert into public.cards (column_id, title, position) values ($1, $2, $3) returning id`,
+    [col, title, position]).then(r => r[0].id);
+
+test('sign-up makes a profile; anonymous poll students do not get one', async () => {
+  const rows = (await db.query(`select id, email, name from public.profiles where id in ($1, $2)`, [A, anonymous])).rows;
+  assert.deepEqual(rows, [{id: A, email: 'ana@example.com', name: 'Ana'}]);
+});
+
+test('create_board seeds To Do / In Progress / Done', () => {
+  assert.deepEqual(cols.map(c => c.title), ['To Do', 'In Progress', 'Done']);
+});
+
+test('non-members cannot see the board, its columns or its cards', async () => {
+  await addCard(A, todo, 'Secret', 0);
+  assert.equal((await as(B, `select * from public.boards`)).length, 0);
+  assert.equal((await as(B, `select * from public.columns`)).length, 0);
+  assert.equal((await as(B, `select * from public.cards`)).length, 0);
+  await assert.rejects(addCard(B, todo, 'Sneaky', 0), /row-level security/);
+  await assert.rejects(as(B, `select public.invite_member($1, 'ben@example.com')`, [board]), /Only the board owner/);
+});
+
+test('move_card reorders within a column and between columns, and the order is saved', async () => {
+  const one = await addCard(A, todo, 'One', 1);
+  const two = await addCard(A, todo, 'Two', 2);
+  await as(A, `select public.move_card($1, $2, 0)`, [two, todo]);
+  assert.deepEqual(await order(todo), ['Two', 'Secret', 'One']);
+  await as(A, `select public.move_card($1, $2, 0)`, [one, done]);
+  assert.deepEqual(await order(done), ['One']);
+  assert.deepEqual(await order(todo), ['Two', 'Secret']);
+  const log = (await as(A, `select message from public.activity where board_id = $1 order by id`, [board])).map(r => r.message);
+  assert.ok(log.includes('Ana moved "One" to Done'), log.join('\n'));
+  await assert.rejects(as(B, `select public.move_card($1, $2, 0)`, [two, done]), /Card not found/);
+});
+
+test('invite by email lets a teammate in; only members can be assignees', async () => {
+  await assert.rejects(as(A, `select public.invite_member($1, 'nobody@example.com')`, [board]), /sign up first/);
+  await as(A, `select public.invite_member($1, ' BEN@example.com ')`, [board]);
+  assert.equal((await as(B, `select name from public.boards`))[0].name, 'Project 2');
+  const card = await addCard(B, todo, 'Ben card', 9);
+  await as(B, `update public.cards set assignee_id = $1 where id = $2`, [B, card]);
+  await assert.rejects(as(A, `update public.cards set assignee_id = $1 where id = $2`, [C, card]), /Assignee must be a member/);
+  // Teammates see each other's names, strangers do not.
+  assert.deepEqual((await as(B, `select name from public.profiles order by name`)).map(r => r.name), ['Ana', 'Ben']);
+  assert.deepEqual((await as(C, `select name from public.profiles`)).map(r => r.name), ['Cy']);
+});
+
+test('only the owner can delete the board, and it deletes cleanly', async () => {
+  assert.equal((await as(B, `delete from public.boards where id = $1 returning id`, [board])).length, 0);
+  assert.equal((await as(A, `delete from public.boards where id = $1 returning id`, [board])).length, 1);
+  assert.equal((await db.query(`select count(*)::int as n from public.cards`)).rows[0].n, 0);
+});
