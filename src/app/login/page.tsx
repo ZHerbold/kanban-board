@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth">
-      <h1 className="brand">Lanes</h1>
+      <h1 className="brand">Corkboard</h1>
       <p className="muted">A shared board for your team’s work.</p>
       <form onSubmit={submit} className="stack">
         {mode === 'up' && (

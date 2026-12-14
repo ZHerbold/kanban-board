@@ -52,7 +52,7 @@ export function Lane({column, tone, cardIds, cards, members, onOpen, onAdd, onRe
 function SortableCard({card, members, onOpen}: {card: Card; members: Member[]; onOpen: (card: Card) => void}) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: card.id});
   return (
-    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition}}
+    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`} as React.CSSProperties}
       className={`card${isDragging ? ' ghost' : ''}`} {...attributes} {...listeners}
       aria-roledescription="draggable card" onClick={() => onOpen(card)}>
       <CardFace card={card} members={members} />
@@ -81,6 +81,13 @@ export function CardFace({card, members}: {card: Card; members: Member[]}) {
       )}
     </>
   );
+}
+
+// Each card is pinned at its own slight angle, the same on every screen and every reload.
+export function tiltOf(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return ((Math.abs(h) % 7) - 3) * 0.45;   // -1.35° to 1.35°
 }
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');

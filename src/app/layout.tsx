@@ -1,12 +1,12 @@
 import type {Metadata} from 'next';
-import {Atkinson_Hyperlegible, Bricolage_Grotesque} from 'next/font/google';
+import {Atkinson_Hyperlegible, Permanent_Marker} from 'next/font/google';
 import './globals.css';
 
 const body = Atkinson_Hyperlegible({variable: '--font-body', subsets: ['latin'], weight: ['400', '700']});
-const display = Bricolage_Grotesque({variable: '--font-display', subsets: ['latin']});
+const display = Permanent_Marker({variable: '--font-display', subsets: ['latin'], weight: '400'});
 
 export const metadata: Metadata = {
-  title: 'Lanes · team Kanban board',
+  title: 'Corkboard · team Kanban board',
   description: 'Plan work as cards and move them across your team board.',
 };
 

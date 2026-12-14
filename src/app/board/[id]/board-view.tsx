@@ -129,7 +129,7 @@ export default function BoardView() {
   return (
     <main className="board-page">
       <header className="topbar">
-        <Link href="/" className="brand">Lanes</Link>
+        <Link href="/" className="brand">Corkboard</Link>
         <h1 className="board-name">{board.name}</h1>
         <span className="spacer" />
         <div className="avatars" aria-label="Board members">
@@ -159,7 +159,7 @@ export default function BoardView() {
               input.value = '';
             }}>
               <label className="sr-only" htmlFor="new-lane">New column name</label>
-              <input id="new-lane" name="lane" placeholder="Add a column" maxLength={40} />
+              <input id="new-lane" name="lane" placeholder="+ Column" maxLength={40} />
             </form>
           </div>
           <DragOverlay>

@@ -30,7 +30,7 @@ export default function BoardsPage() {
   return (
     <main className="page">
       <header className="topbar">
-        <span className="brand">Lanes</span>
+        <span className="brand">Corkboard</span>
         <span className="muted">{user.email}</span>
         <button className="link" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </header>

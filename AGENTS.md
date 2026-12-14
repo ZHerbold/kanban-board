@@ -16,7 +16,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Project: Lanes (ITS 252 Final Project 1, Kanban board)
+## Project: Corkboard (ITS 252 Final Project 1, Kanban board)
 
 Requirements (from the assignment):
 - Sign up and log in; users see only their own boards.

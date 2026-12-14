@@ -1,4 +1,4 @@
-# Lanes: a team Kanban board
+# Corkboard: a team Kanban board
 
 ITS 252 Web Development, Final Project 1. A multi-user task board that saves everything to a Supabase (Postgres) database.
 
