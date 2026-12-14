@@ -102,7 +102,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 .page { min-height: 100dvh; }
 .page > .topbar { margin-bottom: 0; }
-.page > :not(.topbar) { max-width: min(84rem, 100%); margin-left: auto; margin-right: auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+.page > :not(.topbar) { max-width: min(84rem, 100%); margin-left: auto; margin-right: auto; padding-left: calc(1.25rem + var(--frame)); padding-right: calc(1.25rem + var(--frame)); }
 .page > h1 { color: var(--paper); text-shadow: 0 2px 3px rgb(50 25 5 / 0.5); margin-top: 2rem; }
 .page > .muted { color: #3d2a1a; }
 .board-list {
@@ -130,7 +130,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .board-list a:focus-visible { outline: none; }
 .board-list .muted { font-size: 0.875rem; }
 .inline-form {
-  display: flex; gap: 0.5rem; padding: 1rem; max-width: 30rem !important; margin-left: max(1.25rem, calc((100% - 84rem) / 2 + 1.25rem)) !important;
+  display: flex; gap: 0.5rem; padding: 1rem; max-width: 30rem !important; margin-left: max(calc(1.25rem + var(--frame)), calc((100% - 84rem) / 2 + 1.25rem)) !important;
   background: rgb(252 249 241 / 0.75); border: 2px dashed rgb(252 249 241 / 0.9); border-radius: var(--radius);
 }
 .inline-form button { white-space: nowrap; }
@@ -541,11 +541,27 @@ button.flag:hover { translate: 0 -2px; }
 .edit:hover { background: var(--tape); }
 .edit:focus-visible { outline-offset: -3px; }
 
-/* ── A wooden frame around the whole corkboard ───────────────────────── */
+/* ── The wooden frame: the top banner is its top rail; these are the sides and bottom ── */
+:root { --frame: 1rem; }
+/* The banner sits over the frame, so the side rails start right where it ends. */
+.topbar { position: sticky; top: 0; z-index: 11; }
 body::after {
   content: ''; position: fixed; inset: 0; z-index: 10; pointer-events: none;
-  border: 0.875rem solid var(--walnut);
-  border-image: linear-gradient(135deg, #6a4529, #3a2417 22%, #5b3a24 45%, #33200f 70%, #6a4529) 1;
-  box-shadow: inset 0 0 0 1px rgb(255 240 220 / 0.12), inset 0 0 14px rgb(20 10 2 / 0.55);
+  --grain: repeating-linear-gradient(0deg, transparent 0 41px, rgb(0 0 0 / 0.12) 41px 43px, transparent 43px 97px);
+  background:
+    /* bottom rail, lit from above like the banner */
+    var(--grain) bottom / 100% var(--frame) no-repeat,
+    linear-gradient(180deg, var(--walnut-light), var(--walnut) 60%, #3d271a) bottom / 100% var(--frame) no-repeat,
+    /* side rails, rounded like the column dividers */
+    var(--grain) left / var(--frame) 100% no-repeat,
+    var(--grain) right / var(--frame) 100% no-repeat,
+    linear-gradient(90deg, #3a2417, var(--walnut-light) 35%, var(--walnut) 70%, #33200f) left / var(--frame) 100% no-repeat,
+    linear-gradient(270deg, #3a2417, var(--walnut-light) 35%, var(--walnut) 70%, #33200f) right / var(--frame) 100% no-repeat,
+    /* the shadow the rails cast onto the cork */
+    linear-gradient(0deg, rgb(30 15 5 / 0.4), transparent) 0 calc(100% - var(--frame)) / 100% 0.625rem no-repeat,
+    linear-gradient(90deg, rgb(30 15 5 / 0.4), transparent) var(--frame) 0 / 0.625rem 100% no-repeat,
+    linear-gradient(270deg, rgb(30 15 5 / 0.4), transparent) calc(100% - var(--frame)) 0 / 0.625rem 100% no-repeat;
 }
-@media (max-width: 40rem) { body::after { border-width: 0.4375rem; } }
+/* The sign-in page has no banner, so the frame gets its own top rail. */
+body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut), inset 0 calc(var(--frame) + 0.5rem) 0.5rem -0.5rem rgb(30 15 5 / 0.4); }
+@media (max-width: 40rem) { :root { --frame: 0.5rem; } }
