@@ -84,30 +84,32 @@ button:disabled { opacity: 0.6; cursor: progress; }
 /* ── Sign-in: one index card pinned to the cork ──────────────────────── */
 
 .auth {
-  max-width: 25rem; margin: 12vh auto 3rem; padding: 3rem 1.75rem 1.75rem;
+  max-width: 25rem; margin: max(3rem, calc(50dvh - 16rem)) auto 3rem; padding: 2.25rem 1.75rem 1.75rem;
   rotate: -0.6deg;
 }
 .auth { background:
-    linear-gradient(var(--margin), var(--margin)) 0 5.25rem / 100% 2px no-repeat,
-    repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), var(--rule) calc(1.5rem - 1px) 1.5rem) 0 5.25rem / 100% calc(100% - 5.25rem) no-repeat,
+    linear-gradient(var(--margin), var(--margin)) 0 5.75rem / 100% 2px no-repeat,
+    repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), var(--rule) calc(1.5rem - 1px) 1.5rem) 0 5.75rem / 100% calc(100% - 5.75rem) no-repeat,
     var(--paper);
   box-shadow: var(--shadow-paper); border-radius: var(--radius); position: relative; }
 .auth::before { content: ''; position: absolute; top: -0.45rem; left: 50%; width: 1.1rem; height: 1.1rem; margin-left: -0.55rem; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff9 0 12%, transparent 30%), var(--pin-start);
   box-shadow: inset -2px -3px 3px rgb(0 0 0 / 0.25), 2px 3px 3px rgb(40 20 5 / 0.35); }
-.auth .brand { font-size: 2.75rem; color: var(--ink); margin: 0 0 0.25rem; }
+.auth .brand { font-size: 2.75rem; line-height: 1.1; color: var(--ink); margin: 0 0 0.875rem; }
 .auth form { margin: 1.5rem 0 1rem; }
 
 /* ── Boards list: each board is a pinned card ─────────────────────────── */
 
-.page { min-height: 100dvh; }
+.page { min-height: 100dvh; display: flex; flex-direction: column; }
 .page > .topbar { margin-bottom: 0; }
-.page > :not(.topbar) { max-width: min(84rem, 100%); margin-left: auto; margin-right: auto; padding-left: calc(1.25rem + var(--frame)); padding-right: calc(1.25rem + var(--frame)); }
+.page > :not(.topbar) { width: 100%; max-width: 84rem; margin-left: auto; margin-right: auto; padding-left: calc(1.25rem + var(--frame)); padding-right: calc(1.25rem + var(--frame)); }
+/* A long email shortens instead of pushing Sign out onto its own line. */
+.page > .topbar .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page > h1 { color: var(--paper); text-shadow: 0 2px 3px rgb(50 25 5 / 0.5); margin-top: 2rem; }
 .page > .muted { color: #3d2a1a; }
 .board-list {
-  list-style: none; margin: 0 auto 2rem; display: grid; gap: 1.75rem 1.25rem;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  list-style: none; margin: 0 auto 2rem; display: grid; gap: 1.75rem 1.5rem; flex: 1; align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 }
 .board-list li {
   position: relative; display: grid; align-content: space-between; gap: 1rem; min-height: 8rem; padding: 1.25rem 1rem 0.875rem;
@@ -129,11 +131,21 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .board-list li:has(a:focus-visible) { outline: 3px solid var(--pen); outline-offset: 3px; }
 .board-list a:focus-visible { outline: none; }
 .board-list .muted { font-size: 0.875rem; }
-.inline-form {
-  display: flex; gap: 0.5rem; padding: 1rem; max-width: 30rem !important; margin-left: max(calc(1.25rem + var(--frame)), calc((100% - 84rem) / 2 + 1.25rem)) !important;
-  background: rgb(252 249 241 / 0.75); border: 2px dashed rgb(252 249 241 / 0.9); border-radius: var(--radius);
+/* New board: a blank index card pinned at the bottom center, always in reach as the list grows. */
+.page > .inline-form {
+  position: sticky; bottom: calc(var(--frame) + 1rem); z-index: 5;
+  display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: end;
+  width: min(34rem, calc(100% - 2 * (1rem + var(--frame)))); margin: 0 auto calc(var(--frame) + 1.5rem); padding: 1.375rem 1.25rem 1.125rem;
+  background:
+    linear-gradient(var(--margin), var(--margin)) 0 0.625rem / 100% 1.5px no-repeat,
+    var(--paper);
+  border-radius: var(--radius); rotate: -0.4deg;
+  box-shadow: 0 1px 1px rgb(60 35 15 / 0.2), 0 4px 0 -1px #ece3cc, 0 5px 2px -1px rgb(60 35 15 / 0.25),
+    0 8px 0 -2px #e2d6b8, 0 14px 22px -6px rgb(40 20 5 / 0.45);
 }
-.inline-form button { white-space: nowrap; }
+.inline-form label:not(.sr-only) { flex: 1 1 12rem; }
+.inline-form input { flex: 1 1 12rem; width: auto; }
+.inline-form button { white-space: nowrap; flex: 0 0 auto; }
 
 /* ── Board ───────────────────────────────────────────────────────────── */
 
@@ -143,6 +155,11 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .board-notice { margin: 0.75rem 1.25rem 0; }
 .board-body { flex: 1; display: flex; min-height: 0; }
 .lanes { flex: 1; min-height: 0; display: flex; gap: 1.75rem; align-items: stretch; overflow-x: auto; padding: var(--board-top) var(--board-x) var(--board-bottom); }
+/* The columns carry their own cork, which scrolls sideways with them like one long board. */
+.lanes {
+  background: var(--grain-dark), var(--grain-light), var(--grain-blotch), linear-gradient(90deg, #cda577, var(--cork) 40%, var(--cork-dark));
+  background-attachment: local;
+}
 
 .lane { flex: 1 1 18rem; min-width: 12rem; min-height: 0; display: flex; flex-direction: column; position: relative; }
 /* Walnut strips between columns, running the full height of the board, like the frame along the top. */
@@ -407,9 +424,10 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .panel { flex-basis: auto; margin: 0 1rem 1.5rem; }
   .board-page { height: auto; min-height: 100dvh; }
   :root { --board-x: 1rem; }
+  .inline-form button { flex: 1 0 100%; }
   .lane { flex: 0 0 82vw; max-height: calc(100dvh - 9rem); }
   .tape-label { font-size: 1.0625rem; }
-  .auth { margin-top: 8vh; margin-left: 1rem; margin-right: 1rem; }
+  .auth { margin-top: 3rem; margin-left: calc(1rem + var(--frame)); margin-right: calc(1rem + var(--frame)); }
 }
 /* Big monitors: scale everything up a little so the board doesn't look tiny. */
 @media (min-width: 110rem) { html { font-size: 112.5%; } }
@@ -553,8 +571,6 @@ body::after {
     var(--grain) bottom / 100% var(--frame) no-repeat,
     linear-gradient(180deg, var(--walnut-light), var(--walnut) 60%, #3d271a) bottom / 100% var(--frame) no-repeat,
     /* side rails, rounded like the column dividers */
-    var(--grain) left / var(--frame) 100% no-repeat,
-    var(--grain) right / var(--frame) 100% no-repeat,
     linear-gradient(90deg, #3a2417, var(--walnut-light) 35%, var(--walnut) 70%, #33200f) left / var(--frame) 100% no-repeat,
     linear-gradient(270deg, #3a2417, var(--walnut-light) 35%, var(--walnut) 70%, #33200f) right / var(--frame) 100% no-repeat,
     /* the shadow the rails cast onto the cork */

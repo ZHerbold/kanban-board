@@ -68,7 +68,7 @@ export default function BoardsPage() {
       </ul>
       <form onSubmit={create} className="inline-form">
         <label className="sr-only" htmlFor="new-board">Board name</label>
-        <input id="new-board" placeholder="Board name" value={name} onChange={e => setName(e.target.value)} required maxLength={80} />
+        <input id="new-board" placeholder="Name a new board" value={name} onChange={e => setName(e.target.value)} required maxLength={80} />
         <button className="primary">Create board</button>
       </form>
     </main>
