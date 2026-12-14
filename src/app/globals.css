@@ -589,7 +589,7 @@ body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut
 .skeleton-ink.short { width: 40%; }
 .skeleton-ink.on-wood { width: 9rem; height: 0.875rem; background: rgb(252 249 241 / 0.18); }
 .lane-head .skeleton-ink { width: 45%; margin: 0.375rem 0; }
-.card.blank { min-height: 5rem; align-content: start; gap: 0.875rem; padding-top: 1.25rem; cursor: default; pointer-events: none;
+.card.blank { height: 5rem; overflow: hidden; align-content: start; gap: 0.875rem; padding-top: 1.25rem; cursor: default; pointer-events: none;
   animation: blank-breathe 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 150ms); }
 .card.blank::before { animation: pin-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1.3) backwards; animation-delay: calc(var(--i) * 220ms); }
 @keyframes pin-drop {
@@ -605,3 +605,26 @@ body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut
 }
 .skeleton-buttons { display: contents; }
 .skeleton-buttons button { cursor: default; }
+
+/* ── The real board grows out of the loading board ─────────────────────
+   Cards that land where a blank card was keep its paper; only their writing fades in.
+   Extra cards fade in first, then their writing; blank cards a column doesn't need fade away. */
+.arriving .card[data-arrive='stay'] { animation: tilt-over 400ms ease-out; }
+.arriving .card[data-arrive='new'] { animation: card-in 220ms ease-out backwards; animation-delay: calc(var(--k) * 70ms); }
+.arriving .card[data-arrive] > :not(.edit),
+.arriving .card[data-arrive]::after { animation: ink-in 320ms ease-out backwards; animation-delay: calc(240ms + var(--k) * 70ms); }
+.arriving .card.blank.leaving { animation: card-out 520ms ease-in forwards; }
+.arriving .card.blank.leaving::before { animation: none; }
+.arriving :is(.board-name, .avatars, .lane-title, .count, .tape-label, .add-card, .add-lane, .filing) {
+  animation: ink-in 320ms ease-out 200ms backwards;
+}
+.arriving .highlight { animation: fill-in 700ms ease-out 150ms backwards; }
+@keyframes tilt-over { from { rotate: var(--from-tilt); } }
+@keyframes card-in { from { opacity: 0; scale: 0.96; } }
+@keyframes ink-in { from { opacity: 0; } }
+/* Fade, then close the gap so the cards and "Add a card" below slide up instead of jumping. */
+@keyframes card-out { 55% { opacity: 0; scale: 0.97; } 100% { opacity: 0; height: 0; padding-block: 0; margin-top: -1.125rem; } }
+@keyframes fill-in { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .arriving *, .arriving *::before, .arriving *::after { animation: none !important; }
+}

@@ -15,7 +15,7 @@ import {LABELS, type Activity, type Board, type Card, type Check, type Column, t
 import {CardFace, Lane, initials, type Extras} from '@/components/Lane';
 import {CardDialog} from '@/components/CardDialog';
 import {FiledDialog} from '@/components/FiledDialog';
-import {BoardSkeleton} from '@/components/BoardSkeleton';
+import {BLANKS, BoardSkeleton} from '@/components/BoardSkeleton';
 import {ProgressTape} from '@/components/ProgressTape';
 
 export default function BoardView() {
@@ -81,6 +81,14 @@ export default function BoardView() {
     const t = setTimeout(() => setShownFor(id), 1000);
     return () => clearTimeout(t);
   }, [id]);
+  // Then, for about a second, the real board grows out of the loading one (see .arriving in globals.css).
+  const ready = !!user && !!board && shownFor === id;
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setArrived(true), 1100);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   const uid = user?.id;
   useEffect(() => {
@@ -243,7 +251,7 @@ export default function BoardView() {
   };
 
   return (
-    <main className="board-page">
+    <main className={`board-page${arrived ? '' : ' arriving'}`}>
       <header className="topbar">
         <Link href="/" className="brand">Corkboard</Link>
         <h1 className="board-name">{board.name}</h1>
@@ -278,7 +286,7 @@ export default function BoardView() {
           <div className="lanes">
             {columns.map((col, i) => (
               <Lane key={col.id} column={col} tone={tone(i)} cardIds={lanes[col.id] ?? []} cards={cards} members={members}
-                extras={extras} settling={settling} falling={falling}
+                extras={extras} settling={settling} falling={falling} arriving={arrived ? null : {col: i, blanks: BLANKS[i] ?? 0}}
                 filedCount={filed.filter(c => c.column_id === col.id).length}
                 onOpen={setEditing} onLabel={value => setLabel(label === value ? null : value)}
                 onFile={() => run(supabase.from('cards').update({filed_at: new Date().toISOString()}).in('id', lanes[col.id] ?? []))}

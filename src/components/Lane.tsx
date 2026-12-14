@@ -6,6 +6,7 @@ import {CSS} from '@dnd-kit/utilities';
 import {LABELS, type Card, type Column, type Label, type Member} from '@/lib/types';
 import {dueStatus} from '@/lib/due';
 import {paperAge} from '@/lib/age';
+import {BlankCard, blankTilt} from '@/components/BoardSkeleton';
 
 // What the board knows about a card beyond its own row.
 export type Extras = {notes: number; checks?: {done: number; total: number}; heldBy?: string; dimmed?: boolean};
@@ -13,12 +14,14 @@ export type Extras = {notes: number; checks?: {done: number; total: number}; hel
 type LaneProps = {
   column: Column; tone: 'start' | 'mid' | 'end'; cardIds: string[]; cards: Record<string, Card>;
   members: Member[]; extras: Record<string, Extras>; settling: string | null; falling: string | null; filedCount: number;
+  // Just after loading: which column this is and how many blank cards the loading board showed in it.
+  arriving: {col: number; blanks: number} | null;
   onOpen: (card: Card) => void; onAdd: (title: string) => void; onRename: (title: string) => void;
   onSetLimit: (limit: number | null) => void; onLabel: (label: Label) => void;
   onFile: () => void; onOpenFiled: () => void;
 };
 
-export function Lane({column, tone, cardIds, cards, members, extras, settling, falling, filedCount,
+export function Lane({column, tone, cardIds, cards, members, extras, settling, falling, filedCount, arriving,
   onOpen, onAdd, onRename, onSetLimit, onLabel, onFile, onOpenFiled}: LaneProps) {
   const {setNodeRef, isOver} = useDroppable({id: column.id});
   const [renaming, setRenaming] = useState(false);
@@ -66,10 +69,18 @@ export function Lane({column, tone, cardIds, cards, members, extras, settling, f
       </header>
       <SortableContext items={cardIds} strategy={rectSortingStrategy}>
         <ol ref={setNodeRef} className={`cards${isOver ? ' over' : ''}`}>
-          {cardIds.map(id => cards[id] && (
+          {cardIds.map((id, index) => cards[id] && (
             <SortableCard key={id} card={cards[id]} members={members} extras={extras[id] ?? {notes: 0}}
-              settling={settling === id} falling={falling === id} finished={tone === 'end'} onOpen={onOpen} onLabel={onLabel} />
+              settling={settling === id} falling={falling === id} finished={tone === 'end'} onOpen={onOpen} onLabel={onLabel}
+              arrive={arriving && (index < arriving.blanks
+                ? {kind: 'stay', k: 0, fromTilt: blankTilt(arriving.col, index)}
+                : {kind: 'new', k: index - arriving.blanks})} />
           ))}
+          {/* Blank cards the loading board showed that this column doesn't need fade away. */}
+          {arriving && Array.from({length: Math.max(0, arriving.blanks - cardIds.length)}, (_, k) => {
+            const index = cardIds.length + k;
+            return <BlankCard key={`blank-${index}`} i={index} tilt={blankTilt(arriving.col, index)} leaving />;
+          })}
         </ol>
       </SortableContext>
       <form className="add-card" onSubmit={e => { e.preventDefault(); if (title.trim()) { onAdd(title.trim()); setTitle(''); } }}>
@@ -93,17 +104,22 @@ export function Lane({column, tone, cardIds, cards, members, extras, settling, f
   );
 }
 
-function SortableCard({card, members, extras, settling, falling, finished, onOpen, onLabel}: {
+// arrive: just after loading. "stay" cards take over a blank card's place, so only their writing fades in;
+// "new" cards are extra and fade in first, k-th in line.
+type Arrive = {kind: 'stay' | 'new'; k: number; fromTilt?: number};
+
+function SortableCard({card, members, extras, settling, falling, finished, onOpen, onLabel, arrive}: {
   card: Card; members: Member[]; extras: Extras; settling: boolean; falling: boolean; finished: boolean;
-  onOpen: (card: Card) => void; onLabel: (label: Label) => void;
+  onOpen: (card: Card) => void; onLabel: (label: Label) => void; arrive: Arrive | null;
 }) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: card.id});
   // Finished cards don't age: sitting in Done is where they belong.
   const {age, days} = finished ? {age: 'fresh' as const, days: 0} : paperAge(card.moved_at, Date.now());
   const classes = ['card', isDragging && 'ghost', settling && 'settle', falling && 'falling', extras.dimmed && 'dimmed', extras.heldBy && 'held'];
   return (
-    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`} as React.CSSProperties}
-      className={classes.filter(Boolean).join(' ')} data-color={card.color} data-age={age} {...attributes} {...listeners}
+    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`,
+        '--k': arrive?.k ?? 0, '--from-tilt': `${arrive?.fromTilt ?? 0}deg`} as React.CSSProperties}
+      className={classes.filter(Boolean).join(' ')} data-color={card.color} data-age={age} data-arrive={arrive?.kind} {...attributes} {...listeners}
       aria-roledescription="draggable card" onClick={() => onOpen(card)}>
       <CardFace card={card} members={members} extras={extras} finished={finished} onLabel={onLabel} />
       {age !== 'fresh' && <span className="sr-only">Not moved in {days} days.</span>}
