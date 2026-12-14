@@ -75,6 +75,13 @@ export default function BoardView() {
   }, [id]);
 
   // Load, then refetch whenever a teammate changes this board (Supabase Realtime).
+  // The loading board stays up for at least a second each time a board opens, so its pins get to drop in.
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setShownFor(id), 1000);
+    return () => clearTimeout(t);
+  }, [id]);
+
   const uid = user?.id;
   useEffect(() => {
     if (!uid) return;
@@ -189,7 +196,7 @@ export default function BoardView() {
     await run(supabase.rpc('move_card', {p_card: cardId, p_column: to, p_index: next[to].indexOf(cardId)}));
   }
 
-  if (!user || board === undefined) return <BoardSkeleton error={error} />;
+  if (!user || board === undefined || shownFor !== id) return <BoardSkeleton error={error} />;
   if (board === null) {
     return (
       <main className="page">
