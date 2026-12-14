@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {useDroppable} from '@dnd-kit/core';
 import {SortableContext, rectSortingStrategy, useSortable} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
@@ -113,11 +113,21 @@ function SortableCard({card, members, extras, settling, falling, finished, onOpe
   onOpen: (card: Card) => void; onLabel: (label: Label) => void; arrive: Arrive | null;
 }) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: card.id});
+  // A card taking over a blank card's place stretches from the blank's height to its own.
+  // Measure the real height before the first paint, then start the stretch (see [data-grow] in globals.css).
+  const li = useRef<HTMLLIElement | null>(null);
+  const stays = arrive?.kind === 'stay';
+  useLayoutEffect(() => {
+    const el = li.current;
+    if (!el || !stays) return;
+    el.style.setProperty('--h', `${el.offsetHeight}px`);
+    el.dataset.grow = '';
+  }, [stays]);
   // Finished cards don't age: sitting in Done is where they belong.
   const {age, days} = finished ? {age: 'fresh' as const, days: 0} : paperAge(card.moved_at, Date.now());
   const classes = ['card', isDragging && 'ghost', settling && 'settle', falling && 'falling', extras.dimmed && 'dimmed', extras.heldBy && 'held'];
   return (
-    <li ref={setNodeRef} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`,
+    <li ref={el => { setNodeRef(el); li.current = el; }} style={{transform: CSS.Transform.toString(transform), transition, '--tilt': `${tiltOf(card.id)}deg`,
         '--k': arrive?.k ?? 0, '--from-tilt': `${arrive?.fromTilt ?? 0}deg`} as React.CSSProperties}
       className={classes.filter(Boolean).join(' ')} data-color={card.color} data-age={age} data-arrive={arrive?.kind} {...attributes} {...listeners}
       aria-roledescription="draggable card" onClick={() => onOpen(card)}>

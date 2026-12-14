@@ -612,10 +612,13 @@ body:not(:has(.topbar))::after { box-shadow: inset 0 var(--frame) 0 var(--walnut
    Cards that land where a blank card was keep its paper; only their writing fades in.
    Extra cards fade in first, then their writing; blank cards a column doesn't need fade away. */
 .arriving .card[data-arrive='stay'] { animation: tilt-over 400ms ease-out; }
+/* Its writing is still invisible while it stretches, so nothing spills out. */
+.arriving .card[data-arrive='stay'][data-grow] { animation: tilt-over 400ms ease-out, grow 280ms ease-out; }
+@keyframes grow { from { height: 5rem; } to { height: var(--h); } }
 /* The stagger stops after six cards, so a long column doesn't keep the hand-over going. */
 .arriving .card[data-arrive='new'] { animation: card-in 220ms ease-out backwards; animation-delay: calc(min(var(--k), 6) * 70ms); }
 .arriving .card[data-arrive] > :not(.edit),
-.arriving .card[data-arrive]::after { animation: ink-in 320ms ease-out backwards; animation-delay: calc(240ms + min(var(--k), 6) * 70ms); }
+.arriving .card[data-arrive]::after { animation: ink-in 320ms ease-out backwards; animation-delay: calc(280ms + min(var(--k), 6) * 70ms); }
 .arriving .card.blank.leaving { animation: card-out 300ms ease-in forwards; }
 .arriving .card.blank.leaving::before { animation: none; }
 .arriving :is(.board-name, .avatars, .lane-title, .count, .tape-label) {
