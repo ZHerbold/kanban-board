@@ -10,6 +10,7 @@ ITS 252 Web Development, Final Project 1. A multi-user task board that saves eve
 | Requirement | Where |
 | --- | --- |
 | Sign up and log in; users see only their own boards | `src/app/login/page.tsx`, RLS policies in `supabase/migrations/001_kanban.sql` |
+| Extra: forgot password | **Forgot your password?** on the sign-in card emails a reset link (Supabase Auth). The link opens `src/app/reset-password/page.tsx`, where you choose a new password. The answer is the same whether or not the email has an account. |
 | Boards start with To Do / In Progress / Done; add and rename columns | `create_board()` RPC; `src/components/Lane.tsx` |
 | Cards with title, description, assignee and due date | `src/components/CardDialog.tsx` |
 | Drag cards between columns and reorder them; the order is saved | `src/app/board/[id]/board-view.tsx` (dnd-kit), `move_card()` RPC |
@@ -27,7 +28,7 @@ ITS 252 Web Development, Final Project 1. A multi-user task board that saves eve
 | Extra: label flags and filters | Bug, Design, Docs, Feature, Urgent (`cards.labels`). Click a flag to fade every card without it; "My cards" fades cards not assigned to you. Faded cards still drag. |
 | Extra: old paper | Cards that haven't changed column in 3 days start to yellow; after 7 days they curl at the corner (`cards.moved_at`, set by the server, `src/lib/age.ts`). Cards in the last column don't age. |
 | Extra: undo delete | A deleted card drops off the board and an Undo note shows for 6 seconds; the real delete happens after that. |
-| Extra: file away | "File away" moves finished cards into an envelope (`cards.filed_at`). They stay in the database and still count as done; "Put back" returns one. |
+| Extra: file away | "File away" moves finished cards into an envelope (`cards.filed_at`). They stay in the database and still count as done; "Put back" returns one, and "Put all back" empties the envelope. |
 
 Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab to a card, Space to pick up, arrow keys, Space to drop).
 
@@ -55,6 +56,7 @@ Drag and drop works with a mouse, touch (press and hold), or the keyboard (Tab t
 
 1. Create a Supabase project. In **SQL Editor**, run `supabase/migrations/001_kanban.sql`, then `002_notes_colors.sql`, then `003_wip_limits.sql`, then `004_checklists_labels_filing.sql`.
 2. In **Authentication → Sign In / Providers**, turn off **Confirm email**, so classmates can sign up without the free tier's email limit.
+   For password resets, add `https://<your-site>/reset-password` and `http://localhost:3000/reset-password` under **Authentication → URL Configuration → Redirect URLs**. Supabase's built-in email sender only delivers to the project team's own addresses; set up custom SMTP (**Authentication → Emails**) for reset emails to reach everyone.
 3. Copy `.env.example` to `.env.local` and fill in the Project URL and the **publishable** key (Project Settings → API Keys).
 4. Run the app:
    ```bash

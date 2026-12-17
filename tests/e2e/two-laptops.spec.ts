@@ -104,4 +104,72 @@ test('two laptops: invite a teammate, and a card move shows up live', async ({br
   await ben.getByRole('button', {name: 'Activity'}).click();
   await expect(ben.getByText('Ana Test moved "Write README" to Done')).toBeVisible();
   await expect(ben.getByText('Ana Test left a note on "Write README"')).toBeVisible();
+
+  // Ana files both finished cards away, then puts them all back at once.
+  await ana.getByRole('button', {name: 'File away 2 finished'}).click();
+  await expect(lane(ana, 'Done').locator('.card')).toHaveCount(0);
+  await ana.getByRole('button', {name: 'Open the envelope: 2 filed cards'}).click();
+  await ana.getByRole('button', {name: 'Put all 2 back'}).click();
+  await expect(ana.getByText('The envelope is empty.')).toBeVisible();
+  await ana.getByRole('button', {name: 'Close'}).click();
+  await expect(lane(ana, 'Done').locator('.card-title')).toHaveText(['Record demo', 'Write README']);
+  await expect(lane(ben, 'Done').locator('.card')).toHaveCount(2, {timeout: 10_000});
+});
+
+test('forgot password: the reset link leads to a page that sets a new password', async ({browser}) => {
+  const page = await (await browser.newContext()).newPage();
+  const email = `cam-${run}@kanban-test.dev`;
+  await signUp(page, 'Cam Test', email);
+
+  // Asking for a link sends Supabase's reset email, pointed back at /reset-password. The request is
+  // intercepted so no email goes to a made-up address.
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await expect(page.getByLabel('Password', {exact: true})).toHaveValue('');   // signing out doesn't leave the password in the form
+  await page.getByRole('button', {name: 'Forgot your password?'}).click();
+  await expect(page.getByLabel('Password', {exact: true})).toHaveCount(0);
+  let sent: {email?: string} = {}, redirect = '';
+  await page.route('**/auth/v1/recover**', route => {
+    sent = route.request().postDataJSON();
+    redirect = new URL(route.request().url()).searchParams.get('redirect_to') ?? '';
+    return route.fulfill({status: 200, contentType: 'application/json', body: '{}'});
+  });
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', {name: 'Send reset link'}).click();
+  await expect(page.getByText('If that email has an account, a link to reset the password is on its way.')).toBeVisible();
+  expect(sent.email).toBe(email);
+  expect(redirect).toMatch(/\/reset-password$/);
+
+  // The link signs Cam in (here, a normal sign-in stands in for it); the page then sets the new password.
+  await page.getByRole('button', {name: 'Have an account? Sign in'}).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', {exact: true}).fill(password);
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await expect(page.getByRole('heading', {name: 'Your boards'})).toBeVisible();
+  await page.goto('/reset-password');
+  const fresh = `pw-${crypto.randomUUID()}`;
+  await page.getByLabel('New password', {exact: true}).fill(fresh);
+  await page.getByLabel('New password again').fill('not the same');
+  await page.getByRole('button', {name: 'Save new password'}).click();
+  await expect(page.getByText('The two passwords don’t match.')).toBeVisible();
+  await page.getByLabel('New password again').fill(fresh);
+  await page.getByRole('button', {name: 'Save new password'}).click();
+  await expect(page.getByRole('heading', {name: 'Your boards'})).toBeVisible();
+
+  // The old password no longer works; the new one does.
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', {exact: true}).fill(password);
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await expect(page.getByRole('status')).toContainText('Invalid login credentials');
+  await page.getByLabel('Password', {exact: true}).fill(fresh);
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await expect(page.getByRole('heading', {name: 'Your boards'})).toBeVisible();
+
+  // Signed out, the reset page says the link is no good and offers a new one.
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/reset-password');
+  await expect(page.getByText('This reset link has expired or was already used.')).toBeVisible();
+  await page.getByRole('link', {name: 'Send a new link'}).click();
+  await expect(page.getByRole('button', {name: 'Send reset link'})).toBeVisible();
 });

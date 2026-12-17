@@ -10,9 +10,13 @@ export function useUser({required = true} = {}) {
   const router = useRouter();
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => setUser(data.session?.user ?? null));
-    const {data} = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const {data} = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      // A password-reset link signs you in; send it to the page that sets the new password, wherever it landed.
+      if (event === 'PASSWORD_RECOVERY' && location.pathname !== '/reset-password') router.replace('/reset-password');
+    });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [router]);
   useEffect(() => {
     if (required && user === null) router.replace('/login');
   }, [required, user, router]);

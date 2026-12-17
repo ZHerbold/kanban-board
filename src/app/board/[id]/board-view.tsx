@@ -342,7 +342,8 @@ export default function BoardView() {
       )}
       {showFiled && (
         <FiledDialog cards={filed} onClose={() => setShowFiled(false)}
-          onPutBack={cardId => run(supabase.from('cards').update({filed_at: null}).eq('id', cardId))} />
+          onPutBack={cardId => run(supabase.from('cards').update({filed_at: null}).eq('id', cardId))}
+          onPutBackAll={() => run(supabase.from('cards').update({filed_at: null}).in('id', filed.map(c => c.id)))} />
       )}
       {editing && (
         <CardDialog key={editing.id} card={editing} members={members} userId={user.id}

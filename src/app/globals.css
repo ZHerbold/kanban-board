@@ -99,6 +99,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   box-shadow: inset -2px -3px 3px rgb(0 0 0 / 0.25), 2px 3px 3px rgb(40 20 5 / 0.35); }
 .auth .brand { font-size: 2.75rem; line-height: 1.1; color: var(--ink); margin: 0 0 0.875rem; }
 .auth form { margin: 1.5rem 0 1rem; }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; }
 
 /* ── Boards list: each board is a pinned card ─────────────────────────── */
 

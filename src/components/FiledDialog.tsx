@@ -2,8 +2,11 @@
 import {useEffect, useRef} from 'react';
 import type {Card} from '@/lib/types';
 
-// The envelope: finished cards filed off the board, newest first. "Put back" pins one back up in its column.
-export function FiledDialog({cards, onPutBack, onClose}: {cards: Card[]; onPutBack: (id: string) => void; onClose: () => void}) {
+// The envelope: finished cards filed off the board, newest first. "Put back" pins one back up in its column;
+// "Put all back" empties the envelope.
+export function FiledDialog({cards, onPutBack, onPutBackAll, onClose}: {
+  cards: Card[]; onPutBack: (id: string) => void; onPutBackAll: () => void; onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const sorted = [...cards].sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''));
@@ -20,7 +23,11 @@ export function FiledDialog({cards, onPutBack, onClose}: {cards: Card[]; onPutBa
           ))}
         </ul>
       )}
-      <div className="row actions"><span className="spacer" /><button type="button" onClick={() => ref.current?.close()}>Close</button></div>
+      <div className="row actions">
+        {sorted.length > 1 && <button type="button" onClick={onPutBackAll}>Put all {sorted.length} back</button>}
+        <span className="spacer" />
+        <button type="button" onClick={() => ref.current?.close()}>Close</button>
+      </div>
     </dialog>
   );
 }
